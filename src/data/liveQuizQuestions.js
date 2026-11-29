@@ -1,5 +1,5 @@
 /** Default labels when Supabase questions are not loaded yet. */
-export const LIVE_QUIZ_TIMER_SECONDS = 10
+export const LIVE_QUIZ_TIMER_SECONDS = 20
 
 export const DEFAULT_LIVE_QUESTIONS = [
   {

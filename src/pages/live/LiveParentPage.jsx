@@ -9,6 +9,7 @@ import LiveGroupIntroFlash from '../../components/live/LiveGroupIntroFlash'
 import LiveParentPodium from '../../components/live/LiveParentPodium'
 import { getAutoSendGapCountdown } from '../../utils/liveQuizAutoSend'
 import LiveGroupResultsPanel from '../../components/live/LiveGroupResultsPanel'
+import LiveQuizCelebration from '../../components/live/LiveQuizCelebration'
 import { useParticipantHeartbeat } from '../../hooks/useParticipantHeartbeat'
 import {
   fetchLiveQuizParticipant,
@@ -74,6 +75,7 @@ function LiveScreen({ participant, groups, onAnswerConfetti, onSessionEnded }) {
   const lastTickSecRef = useRef(null)
   const lastGapTickRef = useRef(null)
   const [finaleReveal, setFinaleReveal] = useState(false)
+  const [celebrationReplay, setCelebrationReplay] = useState(0)
 
   const roundTheme = useMemo(
     () => paletteToCssVars(pickPaletteForRound(participant.id, roundId)),
@@ -281,13 +283,18 @@ function LiveScreen({ participant, groups, onAnswerConfetti, onSessionEnded }) {
             autoSendEnabled ? 'live-panel--group-results-wrap--auto' : ''
           } ${finaleReveal ? 'live-screen--reveal' : ''}`}
         >
-          <LiveGroupResultsPanel
-            groupName={groupFinale.group_name}
-            places={groupFinale.places || groupFinale.ranking || []}
-            myParticipantId={participant.id}
-            variant="parent"
-            autoQuiz={autoSendEnabled}
-          />
+          <LiveQuizCelebration
+            playKey={`${groupFinale.finalized_at || 'finale'}-${celebrationReplay}`}
+            onReplay={() => setCelebrationReplay((k) => k + 1)}
+          >
+            <LiveGroupResultsPanel
+              groupName={groupFinale.group_name}
+              places={groupFinale.places || groupFinale.ranking || []}
+              myParticipantId={participant.id}
+              variant="parent"
+              autoQuiz={autoSendEnabled}
+            />
+          </LiveQuizCelebration>
         </div>
       )}
 

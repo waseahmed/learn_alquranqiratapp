@@ -5,7 +5,9 @@ import LiveQuizLogo from '../../components/live/LiveQuizLogo'
 import { useLiveQuizQuestions } from '../../hooks/useLiveQuizQuestions'
 import { fetchLivePresentSnapshot } from '../../services/liveQuiz'
 import LiveGroupResultsPanel from '../../components/live/LiveGroupResultsPanel'
+import LiveQuizCelebration from '../../components/live/LiveQuizCelebration'
 import { getAutoSendGapCountdown } from '../../utils/liveQuizAutoSend'
+import { LIVE_QUIZ_TIMER_SECONDS } from '../../data/liveQuizQuestions'
 import { formatResponseMs } from '../../utils/liveQuizTiming'
 
 const MEDALS = ['🥇', '🥈', '🥉']
@@ -87,6 +89,7 @@ export default function LivePresentPage() {
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const [revealKey, setRevealKey] = useState(0)
+  const [celebrationKey, setCelebrationKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -123,7 +126,7 @@ export default function LivePresentPage() {
       return Number(snapshot?.remaining_seconds) || 0
     }
     const start = new Date(snapshot.phase_started_at).getTime()
-    const timerSec = snapshot.timer_seconds ?? 10
+    const timerSec = snapshot.timer_seconds ?? LIVE_QUIZ_TIMER_SECONDS
     const end = start + timerSec * 1000
     return Math.max(0, Math.ceil((end - now) / 1000))
   }, [isLiveQuestion, snapshot, now])
@@ -144,7 +147,7 @@ export default function LivePresentPage() {
       getAutoSendGapCountdown({
         displayPhase,
         phaseStartedAt: snapshot?.phase_started_at,
-        timerSeconds: snapshot?.timer_seconds ?? 10,
+        timerSeconds: snapshot?.timer_seconds ?? LIVE_QUIZ_TIMER_SECONDS,
         now,
         autoSendQuestions: Boolean(configGroup?.auto_send_questions),
         gapSeconds: configGroup?.auto_send_gap_seconds,
@@ -192,70 +195,86 @@ export default function LivePresentPage() {
 
   const feedTitle = isCompetition ? 'Fastest correct answers' : 'Answers as they arrive'
 
+  useEffect(() => {
+    if (showGroupFinale && groupFinale?.finalized_at) {
+      setCelebrationKey((k) => k + 1)
+    }
+  }, [showGroupFinale, groupFinale?.finalized_at])
+
   if (showGroupFinale) {
     const finaleIsCompetition = groupFinale.group_mode === 'competition'
     const finalePodiumSlots = buildPodiumSlots(finalePlaces, [], finaleIsCompetition, false)
+    const finalePlayKey = groupFinale.finalized_at || celebrationKey
+
     return (
       <div className="live-present live-present--theatre live-present--finale">
-        <header className="live-present-topbar">
-          <div className="live-present-brand">
-            <LiveQuizLogo variant="dark" className="live-present-brand-logo" />
-            <div>
-              <p className="live-present-brand-title">Group results</p>
-              <p className="live-present-brand-sub">Al Quran Qirat Academy</p>
-            </div>
-          </div>
-          <span className="live-present-pill live-present-pill--finale">Results</span>
-        </header>
-
-        <div
-          key={groupFinale.finalized_at || 'finale'}
-          className={`live-present-finale-hero live-panel--pop-in ${
-            autoSendEnabled ? 'live-present-finale-hero--auto' : ''
-          }`}
+        <LiveQuizCelebration
+          playKey={finalePlayKey}
+          onReplay={() => setCelebrationKey((k) => k + 1)}
+          className="live-celebration--present"
         >
-          {autoSendEnabled ? (
-            <LiveGroupResultsPanel
-              groupName={groupFinale.group_name}
-              places={finalePlaces}
-              variant="present"
-              autoQuiz
-            />
-          ) : (
-            <>
-              <h1 className="live-present-finale-title">{groupFinale.group_name}</h1>
-              <p className="live-present-finale-sub">
-                All {groupFinale.questions_total || sessionProgress?.total || '?'} questions complete
-              </p>
-              <div className="live-present-podium-tree live-present-podium-tree--finale">
-                <PodiumNode place={1} entry={finalePodiumSlots[1]} animate />
-                <div className="live-present-podium-connect" aria-hidden />
-                <div className="live-present-podium-branches">
-                  <PodiumNode place={2} entry={finalePodiumSlots[2]} animate />
-                  <PodiumNode place={3} entry={finalePodiumSlots[3]} animate />
-                </div>
+          <header className="live-present-topbar live-present-topbar--finale">
+            <div className="live-present-brand">
+              <LiveQuizLogo className="live-present-brand-logo" />
+              <div>
+                <p className="live-present-brand-title">Al Quran Qirat Academy</p>
+                <p className="live-present-brand-sub">Live quiz</p>
               </div>
-            </>
-          )}
-        </div>
+            </div>
+          </header>
 
-        {finaleLeaderboard.length > 0 && (
-          <div className="live-present-finale-scores">
-            <h2 className="live-present-panel-title">Overall standings</h2>
-            <ol className="live-present-score-list">
-              {finaleLeaderboard.slice(0, 10).map((row, idx) => (
-                <li key={`${row.participant_id || row.kid_name}-${idx}`} className="live-present-score-row">
-                  <span className="live-present-score-rank">{idx + 1}</span>
-                  <div className="live-present-score-body">
-                    <strong>{row.kid_name}</strong>
-                    <span className="live-present-score-meta">{roleSuffix(row.parent_role)}</span>
+          <div
+            key={groupFinale.finalized_at || 'finale'}
+            className={`live-present-finale-hero live-panel--pop-in ${
+              autoSendEnabled ? 'live-present-finale-hero--auto' : ''
+            }`}
+          >
+            {autoSendEnabled ? (
+              <LiveGroupResultsPanel
+                groupName={groupFinale.group_name}
+                places={finalePlaces}
+                variant="present"
+                autoQuiz
+              />
+            ) : (
+              <>
+                <p className="live-present-finale-kicker" lang="ur">
+                  Mubarak ho!
+                </p>
+                <h1 className="live-present-finale-title">{groupFinale.group_name}</h1>
+                <div className="live-present-podium-tree live-present-podium-tree--finale">
+                  <PodiumNode place={1} entry={finalePodiumSlots[1]} animate />
+                  <div className="live-present-podium-connect" aria-hidden />
+                  <div className="live-present-podium-branches">
+                    <PodiumNode place={2} entry={finalePodiumSlots[2]} animate />
+                    <PodiumNode place={3} entry={finalePodiumSlots[3]} animate />
                   </div>
-                  <span className="live-present-score-points">{row.points ?? 0}</span>
-                </li>
-              ))}
-            </ol>
+                </div>
+              </>
+            )}
           </div>
-        )}
+
+          {finaleLeaderboard.length > 0 && (
+            <div className="live-present-finale-scores">
+              <h2 className="live-present-panel-title">Overall standings</h2>
+              <ol className="live-present-score-list">
+                {finaleLeaderboard.slice(0, 10).map((row, idx) => (
+                  <li
+                    key={`${row.participant_id || row.kid_name}-${idx}`}
+                    className="live-present-score-row live-present-score-row--finale"
+                  >
+                    <span className="live-present-score-rank">{idx + 1}</span>
+                    <div className="live-present-score-body">
+                      <strong>{row.kid_name}</strong>
+                      <span className="live-present-score-meta">{roleSuffix(row.parent_role)}</span>
+                    </div>
+                    <span className="live-present-score-points">{row.points ?? 0}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </LiveQuizCelebration>
       </div>
     )
   }

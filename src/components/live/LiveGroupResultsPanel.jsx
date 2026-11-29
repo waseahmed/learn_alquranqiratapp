@@ -14,14 +14,16 @@ export default function LiveGroupResultsPanel({
       }`}
     >
       <header className="live-group-results-header">
-        <span className="live-group-results-badge">Results</span>
+        <span className="live-group-results-badge" lang="ur">
+          Mubarak ho!
+        </span>
         <h2 className="live-group-results-title">{groupName}</h2>
       </header>
       <div className="live-group-results-podium">
         <LiveParentPodium places={places} myParticipantId={myParticipantId} />
       </div>
       {variant === 'parent' ? (
-        <p className="live-group-results-footer">Great job — wait for the host.</p>
+        <p className="live-group-results-footer">Shabash — wait for the host.</p>
       ) : null}
     </div>
   )

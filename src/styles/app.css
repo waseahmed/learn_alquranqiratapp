@@ -4575,12 +4575,191 @@ a.btn.primary {
 
 .live-present--finale {
   justify-content: flex-start;
-  gap: 24px;
+  gap: 20px;
+  min-height: 100vh;
+  color: #1a2e24;
+  background:
+    radial-gradient(ellipse 100% 80% at 50% -20%, rgba(232, 198, 106, 0.35), transparent 55%),
+    radial-gradient(ellipse 70% 60% at 0% 100%, rgba(94, 196, 168, 0.2), transparent 50%),
+    linear-gradient(168deg, #f8f5ee 0%, #ffffff 40%, #f0faf4 75%, #fff9eb 100%) !important;
 }
 
-.live-present-pill--finale {
-  background: linear-gradient(90deg, #1a3a2c, #2d5a45);
-  color: #fff;
+.live-present--finale .live-present-brand-title {
+  color: #1a3a2c;
+}
+
+.live-present--finale .live-present-brand-sub {
+  color: #5a6b52;
+  opacity: 1;
+  font-size: 18px;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.live-present-topbar--finale {
+  margin-bottom: 8px;
+}
+
+.live-present-finale-kicker {
+  margin: 0 0 10px;
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 800;
+  font-style: italic;
+  color: #b8860b;
+}
+
+.live-present--finale .live-present-panel-title {
+  color: #1a3a2c;
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.live-present--finale .live-present-score-row--finale {
+  background: #f7faf8;
+  border: 1px solid #d0e6d6;
+  color: #1a2e24;
+}
+
+.live-present--finale .live-present-score-row--finale strong {
+  color: #1a3a2c;
+}
+
+.live-present--finale .live-present-score-meta {
+  color: #5a6b62;
+  opacity: 1;
+}
+
+.live-present--finale .live-present-score-rank {
+  color: #2d6b52;
+}
+
+.live-present--finale .live-present-score-points {
+  color: #1a3a2c;
+}
+
+.live-present--finale .live-group-results-title {
+  color: #1a3a2c;
+}
+
+.live-present--finale .live-group-results {
+  background: #fff;
+  border-radius: 20px;
+  border: 2px solid #e8d9a8;
+  box-shadow: 0 16px 48px rgba(26, 58, 44, 0.08);
+  padding: 28px 24px 24px;
+}
+
+.live-present--finale .live-group-results-badge {
+  font-size: clamp(20px, 2.5vw, 28px);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  padding: 10px 22px;
+  color: #5c3d0a;
+  background: linear-gradient(135deg, #ffe9a8, #fff5d6);
+  border: 2px solid #e8c66a;
+  box-shadow: 0 4px 16px rgba(184, 134, 11, 0.15);
+}
+
+.live-present-finale-hero--auto {
+  background: transparent;
+  border: none;
+  padding: 0 24px;
+  box-shadow: none;
+}
+
+.live-present--finale .live-present-finale-scores {
+  margin-top: 0;
+  border: 2px solid #e8d9a8;
+  box-shadow: 0 8px 28px rgba(26, 58, 44, 0.06);
+}
+
+/* Celebration overlay */
+.live-celebration {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.live-celebration-content {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+}
+
+.live-celebration-balloons {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.live-celebration-balloon {
+  position: absolute;
+  bottom: -20%;
+  border-radius: 50% 50% 45% 45%;
+  opacity: 0.85;
+  animation: live-balloon-rise linear forwards;
+}
+
+.live-celebration-balloon::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+@keyframes live-balloon-rise {
+  0% {
+    transform: translateY(0) translateX(0) rotate(-3deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-120vh) translateX(12px) rotate(6deg);
+    opacity: 0.35;
+  }
+}
+
+.live-celebration-actions {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding: 8px 24px 24px;
+}
+
+.live-celebration-replay {
+  font-weight: 700;
+  border: 2px solid #d4b56a;
+  background: #fff;
+  color: #1a3a2c;
+}
+
+.live-present--finale .live-celebration-replay {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.live-celebration .live-confetti-canvas {
+  z-index: 4;
+}
+
+.live-panel--group-results-wrap .live-celebration-replay {
+  margin-top: 8px;
+  width: 100%;
+  max-width: 280px;
 }
 
 .live-present-finale-hero {
@@ -4650,21 +4829,16 @@ a.btn.primary {
 .live-group-results-badge {
   display: inline-block;
   margin-bottom: 10px;
-  padding: 6px 14px;
+  padding: 8px 18px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: clamp(18px, 4.5vw, 22px);
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #1a3a2c;
-  background: linear-gradient(90deg, #f5e6b8, #fff8e7);
-  border: 1px solid #d4b56a;
-}
-
-.live-group-results--auto .live-group-results-badge {
-  background: linear-gradient(90deg, #1a3a2c, #2d6b52);
-  color: #fff;
-  border-color: transparent;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #5c3d0a;
+  background: linear-gradient(135deg, #ffe9a8, #fff5d6);
+  border: 2px solid #e8c66a;
 }
 
 .live-group-results-title {
