@@ -47,12 +47,26 @@ export function bestAttendance(students, count = 5) {
     .slice(0, count)
 }
 
-export function categoryRanking(students, field) {
-  const key = `avg_${field.short.toLowerCase()}`
+/** Average scaled by attendance rate, so missed sessions pull the score down. */
+export function weightedScore(avg, s) {
+  const rate = attendanceRate(s)
+  if (avg == null || rate == null) return null
+  return Number(avg) * rate
+}
+
+function rankBy(students, key) {
   return students
     .filter((s) => s[key] != null && s.attended >= MIN_ASSESSED_FOR_RANKING)
-    .map((s) => ({ ...s, value: Number(s[key]) }))
-    .sort((a, b) => b.value - a.value)
+    .map((s) => ({ ...s, average: Number(s[key]), value: weightedScore(s[key], s) }))
+    .sort((a, b) => b.value - a.value || b.attended - a.attended)
+}
+
+export function categoryRanking(students, field) {
+  return rankBy(students, `avg_${field.short.toLowerCase()}`)
+}
+
+export function overallRanking(students) {
+  return rankBy(students, 'avg_overall')
 }
 
 export function movers(students, count = 3) {

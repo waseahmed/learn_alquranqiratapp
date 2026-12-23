@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { SCORE_FIELDS, SCORE_MAX, formatScore, formatShortDate } from '../../services/assessment'
-import { attendanceRate, classTotals, mostAbsent } from '../../services/reports'
+import { attendanceRate, classTotals, mostAbsent, overallRanking } from '../../services/reports'
 import { StudentChip } from './AssessmentTable'
 
 function Ring({ rate, label }) {
@@ -29,9 +29,7 @@ export default function AdminSidePanel({ stats, loading }) {
   const todayPct = today.planned ? (today.scored / today.planned) * 100 : 0
   const fields = SCORE_FIELDS.map((f) => ({ ...f, value: totals.perField[f.key] }))
   const weakest = fields.filter((f) => f.value != null).sort((a, b) => a.value - b.value)[0]
-  const leader = students
-    .filter((s) => s.avg_overall != null && s.attended >= 2)
-    .sort((a, b) => Number(b.avg_overall) - Number(a.avg_overall))[0]
+  const leader = overallRanking(students)[0]
 
   return (
     <aside className="sp-panel ap-panel">
@@ -135,7 +133,8 @@ export default function AdminSidePanel({ stats, loading }) {
               <span className="sp-label">Top performer</span>
               <StudentChip name={leader.full_name} photoPath={leader.photo_path} size={34} />
               <small>
-                Average {formatScore(Number(leader.avg_overall))} over {leader.attended} sessions
+                Score {formatScore(leader.value)} · average {formatScore(leader.average)} with{' '}
+                {Math.round(attendanceRate(leader) * 100)}% attendance
               </small>
             </Link>
           )}

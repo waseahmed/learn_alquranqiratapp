@@ -14,6 +14,7 @@ import {
   mostAbsent,
   movers,
   scoreDelta,
+  weightedScore,
 } from '../../services/reports'
 import { adminStudentStats } from '../../services/studentPortal'
 
@@ -34,6 +35,20 @@ function Delta({ value }) {
     <span className="rp-delta rp-delta--up">▲ {value.toFixed(1)}</span>
   ) : (
     <span className="rp-delta rp-delta--down">▼ {Math.abs(value).toFixed(1)}</span>
+  )
+}
+
+function RankScore({ s, tone }) {
+  return (
+    <span
+      className="rp-rank-value rp-score"
+      title={`Average ${formatScore(s.average)} × attendance ${pct(attendanceRate(s))} (${s.attended} of ${s.attended + s.missed} sessions)`}
+    >
+      <b className={tone}>{formatScore(s.value)}</b>
+      <small>
+        {formatScore(s.average)} · {pct(attendanceRate(s))}
+      </small>
+    </span>
   )
 }
 
@@ -80,6 +95,12 @@ const COLUMNS = [
     get: (s) => num(s[`avg_${f.short.toLowerCase()}`]) ?? -1,
   })),
   { key: 'avg_overall', label: 'Avg', get: (s) => num(s.avg_overall) ?? -1 },
+  {
+    key: 'weighted',
+    label: 'Score',
+    title: 'Average × attendance rate',
+    get: (s) => weightedScore(s.avg_overall, s) ?? -1,
+  },
   { key: 'delta', label: 'Trend', get: (s) => scoreDelta(s) ?? -99 },
   { key: 'prompts', label: 'Prompts', get: (s) => s.prompts },
 ]
@@ -152,6 +173,7 @@ export default function AdminReportsPage() {
       'Attendance %',
       ...SCORE_FIELDS.map((f) => `${f.short} (${f.label})`),
       'Average',
+      'Score (average × attendance)',
       'Trend (last 3 vs previous 3)',
       'Prompts',
     ]
@@ -165,6 +187,7 @@ export default function AdminReportsPage() {
       attendanceRate(s) == null ? '' : Math.round(attendanceRate(s) * 100),
       ...SCORE_FIELDS.map((f) => num(s[`avg_${f.short.toLowerCase()}`]) ?? ''),
       num(s.avg_overall) ?? '',
+      weightedScore(s.avg_overall, s) == null ? '' : Number(weightedScore(s.avg_overall, s).toFixed(2)),
       scoreDelta(s) == null ? '' : Number(scoreDelta(s).toFixed(2)),
       s.prompts,
     ])
@@ -265,7 +288,8 @@ export default function AdminReportsPage() {
 
           <h3 className="rp-section">Strengths by category</h3>
           <p className="rp-hint">
-            Top 3 and students needing support in each area. Only students with at least{' '}
+            Ranked by <b>score = average × attendance</b>, so regular attendance counts as much as a good
+            day. The small figures show the plain average and attendance. Only students with at least{' '}
             {MIN_ASSESSED_FOR_RANKING} assessed sessions are ranked.
           </p>
           <div className="rp-grid rp-grid--3">
@@ -291,7 +315,7 @@ export default function AdminReportsPage() {
                         <li key={s.id}>
                           <span className="rp-medal">{MEDALS[i]}</span>
                           <StudentLink s={s} />
-                          <span className="rp-rank-value rp-good">{formatScore(s.value)}</span>
+                          <RankScore s={s} tone="rp-good" />
                         </li>
                       ))}
                     </ol>
@@ -304,7 +328,7 @@ export default function AdminReportsPage() {
                           <li key={s.id}>
                             <span className="rp-medal">⚑</span>
                             <StudentLink s={s} />
-                            <span className="rp-rank-value rp-bad">{formatScore(s.value)}</span>
+                            <RankScore s={s} tone="rp-bad" />
                           </li>
                         ))}
                       </ol>
@@ -373,7 +397,8 @@ export default function AdminReportsPage() {
                       {SCORE_FIELDS.map((f) => (
                         <td key={f.key}>{formatScore(num(s[`avg_${f.short.toLowerCase()}`]))}</td>
                       ))}
-                      <td className="assess-avg">{formatScore(num(s.avg_overall))}</td>
+                      <td>{formatScore(num(s.avg_overall))}</td>
+                      <td className="assess-avg">{formatScore(weightedScore(s.avg_overall, s))}</td>
                       <td>
                         <Delta value={scoreDelta(s)} />
                       </td>
