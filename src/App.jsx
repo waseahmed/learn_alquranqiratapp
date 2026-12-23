@@ -8,6 +8,7 @@ import AdminStudentSheetPage from './pages/admin/AdminStudentSheetPage.jsx'
 import AdminDailyScoresPage from './pages/admin/AdminDailyScoresPage.jsx'
 import AdminImportPage from './pages/admin/AdminImportPage.jsx'
 import AdminReportsPage from './pages/admin/AdminReportsPage.jsx'
+import AdminAttendancePage from './pages/admin/AdminAttendancePage.jsx'
 import AdminComparePage from './pages/admin/AdminComparePage.jsx'
 import AdminLayout from './components/Progress/AdminLayout.jsx'
 import StudentHomePage from './pages/StudentHomePage.jsx'
@@ -106,6 +107,7 @@ export default function App() {
           <Route path="progress/:studentId" element={<AdminStudentSheetPage />} />
           <Route path="scores" element={<AdminDailyScoresPage />} />
           <Route path="import" element={<AdminImportPage />} />
+          <Route path="attendance" element={<AdminAttendancePage />} />
           <Route path="reports" element={<AdminReportsPage />} />
           <Route path="compare" element={<AdminComparePage />} />
         </Route>

@@ -146,6 +146,11 @@ export function adminSaveScore(sessionId, scores) {
   })
 }
 
+/** rows: [{ id: sessionId, status: 'present' | 'late' | 'absent' | 'excused' | null }] */
+export function adminSaveAttendance(rows) {
+  return rpc('portal_admin_save_attendance', { p_rows: rows })
+}
+
 export function adminImportStudents(rows) {
   return rpc('portal_admin_import_students', { p_rows: rows })
 }

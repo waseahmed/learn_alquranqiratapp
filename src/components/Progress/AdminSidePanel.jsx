@@ -64,6 +64,20 @@ export default function AdminSidePanel({ stats, loading }) {
             )}
           </Link>
 
+          <Link to="/admin/attendance" className="sp-card ap-today">
+            <span className="sp-label">Attendance today</span>
+            {today.planned ? (
+              <>
+                <strong>
+                  {today.marked ?? today.scored}/{today.planned} marked
+                </strong>
+                <small>Take attendance →</small>
+              </>
+            ) : (
+              <small>No sessions planned today.</small>
+            )}
+          </Link>
+
           {stats?.pending > 0 && (
             <Link to="/admin/students" className="sp-card ap-pending">
               <strong>{stats.pending} registration(s)</strong>

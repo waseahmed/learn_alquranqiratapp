@@ -9218,3 +9218,102 @@ a.btn.primary {
   color: #1c5a31;
   font-weight: 800;
 }
+
+/* ---- Attendance ---- */
+.att-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.att-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.att-pill--present { background: #e5f2e6; color: #1c5a31; }
+.att-pill--late { background: #fbf0d6; color: #8a5a10; }
+.att-pill--absent { background: #f8e4e0; color: var(--red); }
+.att-pill--excused { background: #e6edf7; color: #2f5f9a; }
+
+.att-search {
+  min-width: 200px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.att-seg {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.att-opt {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.att-opt:hover { border-color: var(--green); color: var(--green); }
+
+.att-opt--on.att-opt--present { background: #1e6039; border-color: #1e6039; color: #fff; }
+.att-opt--on.att-opt--late { background: #c99334; border-color: #c99334; color: #fff; }
+.att-opt--on.att-opt--absent { background: var(--red); border-color: var(--red); color: #fff; }
+.att-opt--on.att-opt--excused { background: #2f6fb0; border-color: #2f6fb0; color: #fff; }
+
+.att-hint {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.att-row--dirty td {
+  background: #fffaf0;
+}
+
+.att-savebar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.att-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.att-badge--absent { background: #f8e4e0; color: var(--red); }
+.att-badge--late { background: #fbf0d6; color: #8a5a10; }
+.att-badge--excused { background: #e6edf7; color: #2f5f9a; }

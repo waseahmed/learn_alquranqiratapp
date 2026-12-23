@@ -78,18 +78,39 @@ function byDateThenSession(a, b) {
   )
 }
 
-// Attended = assessed; missed = date has passed (or is today) without an assessment.
+export const ATTENDANCE_STATUSES = [
+  { value: 'present', label: 'Present' },
+  { value: 'late', label: 'Late' },
+  { value: 'absent', label: 'Absent' },
+  { value: 'excused', label: 'Excused' },
+]
+
+// 'attended' | 'missed' | 'excused' | 'upcoming'
+// An explicit status wins; otherwise a scored session counts as attended and a
+// past unscored session as missed.
+export function sessionAttendance(s, today = todayIso()) {
+  if (s.attendance === 'present' || s.attendance === 'late') return 'attended'
+  if (s.attendance === 'absent') return 'missed'
+  if (s.attendance === 'excused') return 'excused'
+  if (s.scored_at) return 'attended'
+  if (s.practice_date && s.practice_date < today) return 'missed'
+  return 'upcoming'
+}
+
 export function attendanceStats(sessions, today = todayIso()) {
   let attended = 0
   let missed = 0
+  let excused = 0
   let upcoming = 0
   for (const s of sessions) {
-    if (s.scored_at) attended += 1
-    else if (s.practice_date && s.practice_date < today) missed += 1
+    const a = sessionAttendance(s, today)
+    if (a === 'attended') attended += 1
+    else if (a === 'missed') missed += 1
+    else if (a === 'excused') excused += 1
     else upcoming += 1
   }
   const due = attended + missed
-  return { attended, missed, upcoming, due, rate: due ? attended / due : null }
+  return { attended, missed, excused, upcoming, due, rate: due ? attended / due : null }
 }
 
 export function focusAreas(perField, count = 2) {
@@ -140,11 +161,14 @@ export function nextSession(sessions, today = todayIso()) {
 // Consecutive assessed sessions, counting back from the most recent due session.
 export function attendanceStreak(sessions, today = todayIso()) {
   const due = sessions
-    .filter((s) => s.scored_at || (s.practice_date && s.practice_date < today))
+    .filter((s) => {
+      const a = sessionAttendance(s, today)
+      return a === 'attended' || a === 'missed'
+    })
     .sort(byDateThenSession)
   let streak = 0
   for (let i = due.length - 1; i >= 0; i -= 1) {
-    if (!due[i].scored_at) break
+    if (sessionAttendance(due[i], today) !== 'attended') break
     streak += 1
   }
   return streak

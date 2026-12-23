@@ -137,7 +137,12 @@ function EditableRow({ session, showStudent, onSaved }) {
 function PlanCells({ session }) {
   return (
     <>
-      <td className="assess-date">{formatShortDate(session.practice_date)}</td>
+      <td className="assess-date">
+        {formatShortDate(session.practice_date)}
+        {['absent', 'late', 'excused'].includes(session.attendance) && (
+          <span className={`att-badge att-badge--${session.attendance}`}>{session.attendance}</span>
+        )}
+      </td>
       <td>{session.taraweeh_session || '–'}</td>
       <td className="assess-para">{session.assigned_para || '–'}</td>
       <td>{session.safha_range || '–'}</td>

@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 
 const LINKS = [
   { to: '/admin/progress', label: 'Student progress' },
+  { to: '/admin/attendance', label: 'Attendance' },
   { to: '/admin/scores', label: 'Daily scores' },
   { to: '/admin/reports', label: 'Reports' },
   { to: '/admin/compare', label: 'Compare' },

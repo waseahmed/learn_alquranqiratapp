@@ -282,6 +282,13 @@ export default function Sidebar({
                 Daily scores
               </NavLink>
               <NavLink
+                to="/admin/attendance"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                Attendance
+              </NavLink>
+              <NavLink
                 to="/admin/reports"
                 className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
                 onClick={onCloseMobile}
