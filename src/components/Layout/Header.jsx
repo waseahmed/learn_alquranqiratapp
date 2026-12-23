@@ -9,7 +9,7 @@ export default function Header({ title, subtitle, onMenuToggle, menuCollapsed, l
     <button
       type="button"
       className="header-logo-btn"
-      onClick={() => navigate('/practice')}
+      onClick={() => navigate('/')}
       aria-label="Go to home"
     >
       <img

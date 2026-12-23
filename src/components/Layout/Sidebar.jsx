@@ -4,6 +4,8 @@ import { surahs } from '../../data/quranData'
 import { juzList } from '../../data/juz'
 import { popularSurahs } from '../../data/popularSurahs'
 import { useProfile } from '../../contexts/ProfileContext'
+import { useAuth } from '../../contexts/AuthContext'
+import { useStudentSession } from '../../contexts/StudentSessionContext'
 import {
   loadSidebarCollapsed,
   saveSidebarCollapsed,
@@ -27,6 +29,10 @@ export default function Sidebar({
 }) {
   const navigate = useNavigate()
   const { bookmarks, sidebar } = useProfile()
+  const { user, role } = useAuth()
+  const { student } = useStudentSession()
+  const isAdmin = role === 'admin'
+  const isPhoneStudent = !user && Boolean(student)
   const [collapsed, setCollapsed] = useState(() => ({
     fav: false,
     popular: false,
@@ -88,7 +94,7 @@ export default function Sidebar({
           className="brand"
           onClick={() => {
             onCloseMobile?.()
-            navigate('/practice')
+            navigate('/')
           }}
           aria-label="Go to home"
         >
@@ -259,6 +265,56 @@ export default function Sidebar({
         )}
 
         <div className="sidebar-page">
+          {isAdmin && (
+            <>
+              <NavLink
+                to="/admin/progress"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                Student progress
+              </NavLink>
+              <NavLink
+                to="/admin/scores"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                Daily scores
+              </NavLink>
+              <NavLink
+                to="/admin/import"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                Import &amp; templates
+              </NavLink>
+              <NavLink
+                to="/admin/students"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                Registrations
+              </NavLink>
+            </>
+          )}
+          {isPhoneStudent && (
+            <>
+              <NavLink
+                to="/home"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                Home
+              </NavLink>
+              <NavLink
+                to="/my-progress"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                My progress
+              </NavLink>
+            </>
+          )}
           <NavLink
             to="/practice"
             className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}

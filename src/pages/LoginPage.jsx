@@ -66,6 +66,10 @@ function StudentLoginForm({ onSignedIn, onGoRegister }) {
       setNotice('Your registration is waiting for approval. Please check back soon.')
       return
     }
+    if ((data?.disabled || 0) > 0) {
+      setError('Sign-in is currently turned off for this number. Please contact the academy.')
+      return
+    }
     setError('No approved student found for this number. Register first.')
   }
 
@@ -374,12 +378,12 @@ export default function LoginPage() {
   const [registered, setRegistered] = useState(false)
 
   if (!loading && (user || student)) {
-    return <Navigate to="/practice" replace />
+    return <Navigate to="/" replace />
   }
 
   function handleStudentSignedIn(row) {
     signInStudent(row)
-    navigate('/practice', { replace: true })
+    navigate('/home', { replace: true })
   }
 
   return (
@@ -469,7 +473,7 @@ export default function LoginPage() {
           <StaffLoginForm
             signIn={signIn}
             supabaseConfigured={supabaseConfigured}
-            onSuccess={() => navigate('/practice', { replace: true })}
+            onSuccess={() => navigate('/', { replace: true })}
           />
         )}
       </div>

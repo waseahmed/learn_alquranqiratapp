@@ -95,6 +95,19 @@ export default function UserMenu() {
               My profile
             </button>
           )}
+          {isStudentOnly && (
+            <button
+              type="button"
+              role="menuitem"
+              className="user-menu-item"
+              onClick={() => {
+                setOpen(false)
+                navigate('/my-progress')
+              }}
+            >
+              My progress
+            </button>
+          )}
           {isAdmin && (
             <button
               type="button"
@@ -102,10 +115,10 @@ export default function UserMenu() {
               className="user-menu-item"
               onClick={() => {
                 setOpen(false)
-                navigate('/admin/students')
+                navigate('/admin/progress')
               }}
             >
-              Manage students
+              Student progress
             </button>
           )}
           <button type="button" role="menuitem" className="user-menu-item" onClick={handleSignOut}>

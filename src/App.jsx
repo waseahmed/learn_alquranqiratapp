@@ -1,7 +1,14 @@
+import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './contexts/AuthContext'
 import { useStudentSession } from './contexts/StudentSessionContext'
 import AdminStudentsPage from './pages/AdminStudentsPage.jsx'
+import AdminProgressPage from './pages/admin/AdminProgressPage.jsx'
+import AdminStudentSheetPage from './pages/admin/AdminStudentSheetPage.jsx'
+import AdminDailyScoresPage from './pages/admin/AdminDailyScoresPage.jsx'
+import AdminImportPage from './pages/admin/AdminImportPage.jsx'
+import StudentHomePage from './pages/StudentHomePage.jsx'
+import MyProgressPage from './pages/MyProgressPage.jsx'
 import { AuthLoader } from './components/Auth/AuthLoader'
 import AppLayout from './components/Layout/AppLayout'
 import LoginPage from './pages/LoginPage'
@@ -28,8 +35,26 @@ function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth()
   const { student } = useStudentSession()
   if (loading) return <AuthLoader />
-  if (user || student) return <Navigate to="/practice" replace />
+  if (user || student) return <Navigate to="/" replace />
   return children
+}
+
+function HomeRedirect() {
+  const { user, profile, role } = useAuth()
+  const { student } = useStudentSession()
+  const [waited, setWaited] = useState(false)
+  const profilePending = Boolean(user) && !profile && role !== 'admin'
+
+  useEffect(() => {
+    if (!profilePending) return undefined
+    const t = window.setTimeout(() => setWaited(true), 1500)
+    return () => window.clearTimeout(t)
+  }, [profilePending])
+
+  if (role === 'admin') return <Navigate to="/admin/progress" replace />
+  if (profilePending && !waited) return <AuthLoader />
+  if (!user && student) return <Navigate to="/home" replace />
+  return <Navigate to="/practice" replace />
 }
 
 export default function App() {
@@ -61,7 +86,9 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/practice" replace />} />
+        <Route index element={<HomeRedirect />} />
+        <Route path="home" element={<StudentHomePage />} />
+        <Route path="my-progress" element={<MyProgressPage />} />
         <Route path="practice" element={<PracticePage />} />
         <Route path="practice/shadow" element={<ShadowPracticePage />} />
         <Route path="profile" element={<ProfilePage />} />
@@ -70,6 +97,10 @@ export default function App() {
         <Route path="compare-audio" element={<Navigate to="/practice" replace />} />
         <Route path="my-attempts" element={<MyAttemptsPage />} />
         <Route path="admin/students" element={<AdminStudentsPage />} />
+        <Route path="admin/progress" element={<AdminProgressPage />} />
+        <Route path="admin/progress/:studentId" element={<AdminStudentSheetPage />} />
+        <Route path="admin/scores" element={<AdminDailyScoresPage />} />
+        <Route path="admin/import" element={<AdminImportPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

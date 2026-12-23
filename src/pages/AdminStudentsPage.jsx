@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
 import Header from '../components/Layout/Header'
+import AdminNav from '../components/Progress/AdminNav'
 import { useAuth } from '../contexts/AuthContext'
 import {
   adminListStudents,
+  adminSetStudentLogin,
   adminSetStudentStatus,
   studentPhotoUrl,
 } from '../services/studentPortal'
@@ -64,17 +66,30 @@ export default function AdminStudentsPage() {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)))
   }
 
+  async function toggleLogin(row) {
+    const next = row.login_enabled === false
+    setBusyId(row.id)
+    const { error: toggleError } = await adminSetStudentLogin(row.id, next)
+    setBusyId(null)
+    if (toggleError) {
+      setError(toggleError.message || 'Update failed.')
+      return
+    }
+    setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, login_enabled: next } : r)))
+  }
+
   if (loading) return null
   if (role !== 'admin') return <Navigate to="/practice" replace />
 
   return (
     <section className="guide admin-students">
       <Header
-        title="Manage students"
-        subtitle="Approve registrations and review the student list"
+        title="Registrations"
+        subtitle="Approve registrations and control who can sign in"
         onMenuToggle={onMenuToggle}
         menuCollapsed={menuCollapsed}
       />
+      <AdminNav pendingCount={pendingCount} />
         <div className="admin-students-filters" role="tablist">
           {FILTERS.map((f) => (
             <button
@@ -128,9 +143,24 @@ export default function AdminStudentsPage() {
                         : s.completed_paras?.length
                           ? `Hifz paras: ${s.completed_paras.join(', ')}`
                           : 'Not a Hafiz · no paras yet'}
+                      {s.mentor_name ? ` · Mentor: ${s.mentor_name}` : ''}
                     </p>
                   </div>
                   <div className="admin-student-actions">
+                    {s.status === 'approved' && (
+                      <label className="login-switch" title="Allow this student to sign in">
+                        <input
+                          type="checkbox"
+                          checked={s.login_enabled !== false}
+                          disabled={busyId === s.id}
+                          onChange={() => toggleLogin(s)}
+                        />
+                        <span className="login-switch-track" aria-hidden />
+                        <span className="login-switch-text">
+                          {s.login_enabled !== false ? 'Login on' : 'Login off'}
+                        </span>
+                      </label>
+                    )}
                     {s.status !== 'approved' && (
                       <button
                         type="button"

@@ -12,8 +12,8 @@ dist-ssr/
 !.env.production
 
 # Local audio & admin tooling (never commit MP3 libraries)
-audio/
-admin/
+/audio/
+/admin/
 _audio_temp/
 
 # Archives

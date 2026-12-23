@@ -103,3 +103,62 @@ export async function adminSetStudentStatus(id, status) {
   })
   return { error }
 }
+
+async function rpc(name, params) {
+  if (!supabase) return { data: null, error: new Error('Supabase is not configured.') }
+  const { data, error } = await supabase.rpc(name, params)
+  return { data, error }
+}
+
+export function adminSetStudentLogin(id, enabled) {
+  return rpc('portal_admin_set_login', { p_id: id, p_enabled: enabled })
+}
+
+export function adminSetStudentMentor(id, mentor) {
+  return rpc('portal_admin_set_mentor', { p_id: id, p_mentor: mentor })
+}
+
+export async function adminProgressOverview() {
+  const { data, error } = await rpc('portal_admin_progress_overview')
+  return { data: Array.isArray(data) ? data : [], error }
+}
+
+export function adminStudentSheet(studentId) {
+  return rpc('portal_admin_student_sheet', { p_student_id: studentId })
+}
+
+export async function adminSessionsOn(date) {
+  const { data, error } = await rpc('portal_admin_sessions_on', { p_date: date })
+  return { data: Array.isArray(data) ? data : [], error }
+}
+
+export function adminSaveScore(sessionId, scores) {
+  return rpc('portal_admin_save_score', {
+    p_session_id: sessionId,
+    p_h: scores.score_h,
+    p_t: scores.score_t,
+    p_r: scores.score_r,
+    p_s: scores.score_s,
+    p_w: scores.score_w,
+    p_c: scores.score_c,
+    p_prompts: scores.prompts,
+    p_corrections: scores.corrections,
+  })
+}
+
+export function adminImportStudents(rows) {
+  return rpc('portal_admin_import_students', { p_rows: rows })
+}
+
+export function adminImportPlan(rows, replace) {
+  return rpc('portal_admin_import_plan', { p_rows: rows, p_replace: Boolean(replace) })
+}
+
+export async function adminExportPlan() {
+  const { data, error } = await rpc('portal_admin_export_plan')
+  return { data: Array.isArray(data) ? data : [], error }
+}
+
+export function fetchStudentProgress(studentId, mobile) {
+  return rpc('portal_student_progress', { p_student_id: studentId, p_mobile: mobile })
+}
