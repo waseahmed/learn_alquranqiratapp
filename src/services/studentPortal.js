@@ -159,6 +159,52 @@ export async function adminExportPlan() {
   return { data: Array.isArray(data) ? data : [], error }
 }
 
+async function removePhotoFile(path) {
+  if (!supabase || !path) return
+  try {
+    await supabase.storage.from('student-photos').remove([path])
+  } catch {
+    // Cleanup is best-effort; the student record is already updated.
+  }
+}
+
+export async function adminUpdateStudent(id, values, newPhotoFile) {
+  if (!supabase) return { data: null, error: new Error('Supabase is not configured.') }
+  let photoPath = null
+  try {
+    if (newPhotoFile) photoPath = await uploadStudentPhoto(newPhotoFile)
+  } catch (err) {
+    return { data: null, error: err }
+  }
+  const { data, error } = await supabase.rpc('portal_admin_update_student', {
+    p_id: id,
+    p_full_name: values.fullName,
+    p_date_of_birth: values.dateOfBirth || null,
+    p_is_hafiz: values.isHafiz,
+    p_completed_paras: values.isHafiz ? [] : values.completedParas,
+    p_mobile: values.mobile,
+    p_mentor: values.mentor || null,
+    p_status: values.status,
+    p_login_enabled: values.loginEnabled,
+    p_photo_path: photoPath,
+    p_clear_photo: Boolean(values.clearPhoto) && !photoPath,
+  })
+  if (error) {
+    await removePhotoFile(photoPath)
+    return { data: null, error }
+  }
+  await removePhotoFile(data?.old_photo_path)
+  return { data: data?.student || null, error: null }
+}
+
+export async function adminDeleteStudent(id) {
+  if (!supabase) return { error: new Error('Supabase is not configured.') }
+  const { data, error } = await supabase.rpc('portal_admin_delete_student', { p_id: id })
+  if (error) return { error }
+  await removePhotoFile(data)
+  return { error: null }
+}
+
 export function fetchStudentProgress(studentId, mobile) {
   return rpc('portal_student_progress', { p_student_id: studentId, p_mobile: mobile })
 }

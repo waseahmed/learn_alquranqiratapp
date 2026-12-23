@@ -168,6 +168,19 @@ async function readSheetRows(file, columns, preferredSheet) {
   return { XLSX, rows }
 }
 
+function normName(value) {
+  return String(value || '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+// Same mobile + name, and the same date of birth (or one side has none).
+function isSameStudent(a, b) {
+  return (
+    a.mobile === b.mobile &&
+    normName(a.full_name) === normName(b.full_name) &&
+    (!a.date_of_birth || !b.date_of_birth || a.date_of_birth === b.date_of_birth)
+  )
+}
+
 export async function parseStudentsFile(file) {
   const { XLSX, rows } = await readSheetRows(file, STUDENT_COLUMNS, 'Students')
   const out = []
@@ -177,6 +190,17 @@ export async function parseStudentsFile(file) {
     try {
       const isHafiz = toYesNo(r.is_hafiz)
       const login = toYesNo(r.login_enabled)
+      const candidate = {
+        full_name: text(r.full_name),
+        mobile: text(r.mobile).replace(/\D/g, ''),
+        date_of_birth: toIsoDate(r.date_of_birth, XLSX),
+      }
+      const earlier = out.find((o) => isSameStudent(o, candidate))
+      if (earlier) {
+        throw new Error(
+          `Duplicate of row ${earlier.row} in this file (same name, mobile and date of birth)`,
+        )
+      }
       out.push({
         row: r.__row,
         id: text(r.id) || null,
@@ -272,7 +296,8 @@ export async function downloadStudentsTemplate(students) {
       '',
       'Existing students are listed with their Student ID. Edit any cell and upload to update them.',
       'New student: add a row and leave Student ID blank. Name and Mobile are required.',
-      'A new row with the same name + mobile as an existing student updates that student instead of duplicating.',
+      'Duplicates are never imported: a row with the same name + mobile + date of birth as an existing student (or an earlier row) is skipped and reported.',
+      'To change an existing student, keep the Student ID on the row — rows with an ID are updated, not added.',
       'Date of birth: YYYY-MM-DD (e.g. 2014-05-21). DD/MM/YYYY also works.',
       'Is Hafiz: Yes or No. Completed paras only matter when Is Hafiz = No (e.g. 1-5, 29, 30).',
       'Status: approved, pending or rejected. Blank = approved.',

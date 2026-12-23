@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useOutletContext, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import Header from '../../components/Layout/Header'
 import AdminNav from '../../components/Progress/AdminNav'
+import EditStudentModal from '../../components/Progress/EditStudentModal'
 import AssessmentTable, { StudentChip } from '../../components/Progress/AssessmentTable'
 import ProgressSummary from '../../components/Progress/ProgressSummary'
 import { useAuth } from '../../contexts/AuthContext'
@@ -15,6 +16,8 @@ import {
 export default function AdminStudentSheetPage() {
   const { onMenuToggle, menuCollapsed } = useOutletContext()
   const { studentId } = useParams()
+  const navigate = useNavigate()
+  const [editing, setEditing] = useState(false)
   const { role, loading } = useAuth()
   const [student, setStudent] = useState(null)
   const [sessions, setSessions] = useState([])
@@ -135,7 +138,23 @@ export default function AdminStudentSheetPage() {
                 {student.login_enabled ? 'Login on' : 'Login off'}
               </span>
             </label>
+            <button type="button" className="btn ghost" onClick={() => setEditing(true)}>
+              Edit details
+            </button>
           </div>
+
+          {editing && (
+            <EditStudentModal
+              student={student}
+              onClose={() => setEditing(false)}
+              onSaved={(updated) => {
+                setStudent((s) => ({ ...s, ...updated }))
+                setMentor(updated.mentor_name || '')
+                setEditing(false)
+              }}
+              onDeleted={() => navigate('/admin/progress', { replace: true })}
+            />
+          )}
 
           <ProgressSummary summary={summary} />
 

@@ -167,13 +167,15 @@ export default function AdminImportPage() {
       <div className="import-grid">
         <ImportCard
           title="Students"
-          description="The template lists every current student. Edit rows to update them, or add rows (Student ID blank) for new students. Imported students are approved unless you set another status."
+          description="The template lists every current student. Edit rows to update them, or add rows (Student ID blank) for new students. Imported students are approved unless you set another status. Duplicates (same name, mobile and date of birth) are skipped."
           downloadLabel="Download students template"
           onDownload={async () => downloadStudentsTemplate(await studentsOrThrow())}
           parse={parseStudentsFile}
           submit={adminImportStudents}
           resultText={(d) =>
-            `Done: ${d?.inserted ?? 0} added, ${d?.updated ?? 0} updated${d?.errors?.length ? `, ${d.errors.length} failed` : ''}.`
+            `Done: ${d?.inserted ?? 0} added, ${d?.updated ?? 0} updated` +
+            `${d?.skipped ? `, ${d.skipped} duplicate(s) skipped` : ''}` +
+            `${(d?.errors?.length || 0) - (d?.skipped || 0) > 0 ? `, ${(d.errors.length) - (d.skipped || 0)} failed` : ''}.`
           }
         />
 

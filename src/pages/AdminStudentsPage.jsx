@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
 import Header from '../components/Layout/Header'
 import AdminNav from '../components/Progress/AdminNav'
+import EditStudentModal from '../components/Progress/EditStudentModal'
 import { useAuth } from '../contexts/AuthContext'
 import {
   adminListStudents,
@@ -32,6 +33,7 @@ export default function AdminStudentsPage() {
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
   const [fetching, setFetching] = useState(true)
+  const [editing, setEditing] = useState(null)
 
   const load = useCallback(async () => {
     setFetching(true)
@@ -147,6 +149,14 @@ export default function AdminStudentsPage() {
                     </p>
                   </div>
                   <div className="admin-student-actions">
+                    <button
+                      type="button"
+                      className="btn ghost admin-student-edit-btn"
+                      disabled={busyId === s.id}
+                      onClick={() => setEditing(s)}
+                    >
+                      Edit
+                    </button>
                     {s.status === 'approved' && (
                       <label className="login-switch" title="Allow this student to sign in">
                         <input
@@ -187,6 +197,22 @@ export default function AdminStudentsPage() {
             })}
           </ul>
         )}
+
+      {editing && (
+        <EditStudentModal
+          key={editing.id}
+          student={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            setRows((prev) => prev.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)))
+            setEditing(null)
+          }}
+          onDeleted={(id) => {
+            setRows((prev) => prev.filter((r) => r.id !== id))
+            setEditing(null)
+          }}
+        />
+      )}
     </section>
   )
 }
