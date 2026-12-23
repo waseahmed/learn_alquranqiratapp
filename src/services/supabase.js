@@ -11,6 +11,8 @@ export const supabase = supabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        // Avoid the browser Web Locks deadlock that leaves the app on the logo forever.
+        lock: async (_name, _acquireTimeout, fn) => fn(),
       },
     })
   : null

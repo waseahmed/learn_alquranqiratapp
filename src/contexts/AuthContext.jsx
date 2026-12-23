@@ -9,6 +9,16 @@ import {
 import { supabase, supabaseConfigured } from '../services/supabase'
 
 const AuthContext = createContext(null)
+const SESSION_WAIT_MS = 4000
+
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => {
+      window.setTimeout(() => resolve({ timedOut: true }), ms)
+    }),
+  ])
+}
 
 async function fetchProfile(userId) {
   if (!supabase) return null
@@ -50,9 +60,15 @@ export function AuthProvider({ children }) {
 
     async function init() {
       try {
-        const { data } = await supabase.auth.getSession()
-        const sessionUser = data.session?.user ?? null
+        const result = await withTimeout(supabase.auth.getSession(), SESSION_WAIT_MS)
         if (!mounted) return
+        if (result?.timedOut) {
+          console.warn('Auth session check timed out; showing the portal anyway.')
+          setUser(null)
+          setProfile(null)
+          return
+        }
+        const sessionUser = result?.data?.session?.user ?? null
         setUser(sessionUser)
         if (sessionUser) {
           const p = await fetchProfile(sessionUser.id)
@@ -73,19 +89,21 @@ export function AuthProvider({ children }) {
 
     init()
 
-    const { data: sub } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        const sessionUser = session?.user ?? null
-        setUser(sessionUser)
-        if (sessionUser) {
-          const p = await fetchProfile(sessionUser.id)
-          setProfile(p)
-        } else {
-          setProfile(null)
-        }
-        setLoading(false)
-      },
-    )
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const sessionUser = session?.user ?? null
+      setUser(sessionUser)
+      setLoading(false)
+      if (!sessionUser) {
+        setProfile(null)
+        return
+      }
+      // Do not await inside this callback — it deadlocks the auth client.
+      window.setTimeout(() => {
+        fetchProfile(sessionUser.id).then((p) => {
+          if (mounted) setProfile(p)
+        })
+      }, 0)
+    })
 
     return () => {
       mounted = false
@@ -111,7 +129,10 @@ export function AuthProvider({ children }) {
     setProfile(null)
   }, [])
 
-  const role = profile?.role ?? null
+  const role =
+    user?.email?.toLowerCase() === 'wasim@alquranqiratacademy.com'
+      ? 'admin'
+      : (profile?.role ?? null)
   const displayName =
     profile?.display_name ||
     user?.user_metadata?.display_name ||

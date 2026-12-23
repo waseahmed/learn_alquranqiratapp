@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './contexts/AuthContext'
+import { useStudentSession } from './contexts/StudentSessionContext'
+import AdminStudentsPage from './pages/AdminStudentsPage.jsx'
 import { AuthLoader } from './components/Auth/AuthLoader'
 import AppLayout from './components/Layout/AppLayout'
 import LoginPage from './pages/LoginPage'
@@ -16,15 +18,17 @@ import LivePresentPage from './pages/live/LivePresentPage.jsx'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
+  const { student } = useStudentSession()
   if (loading) return <AuthLoader />
-  if (!user) return <Navigate to="/login" replace />
+  if (!user && !student) return <Navigate to="/login" replace />
   return children
 }
 
 function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth()
+  const { student } = useStudentSession()
   if (loading) return <AuthLoader />
-  if (user) return <Navigate to="/practice" replace />
+  if (user || student) return <Navigate to="/practice" replace />
   return children
 }
 
@@ -65,6 +69,7 @@ export default function App() {
         <Route path="common-mistakes" element={<CommonMistakesPage />} />
         <Route path="compare-audio" element={<Navigate to="/practice" replace />} />
         <Route path="my-attempts" element={<MyAttemptsPage />} />
+        <Route path="admin/students" element={<AdminStudentsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import { useStudentSession } from '../../contexts/StudentSessionContext'
 
 export default function UserMenu() {
   const { displayName, avatarUrl, user, role, signOut } = useAuth()
+  const { student, signOutStudent } = useStudentSession()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const wrapRef = useRef(null)
+
+  const isStudentOnly = !user && Boolean(student)
+  const shownName = isStudentOnly ? student.fullName : displayName
+  const shownPhoto = isStudentOnly ? student.photoUrl : avatarUrl
+  const shownSub = isStudentOnly ? student.mobile : user?.email
+  const isAdmin = role === 'admin'
 
   useEffect(() => {
     if (!open) return undefined
@@ -26,7 +34,17 @@ export default function UserMenu() {
     }
   }, [open])
 
-  const initial = (displayName || user?.email || 'S').slice(0, 1).toUpperCase()
+  const initial = (shownName || user?.email || 'S').slice(0, 1).toUpperCase()
+
+  function handleSignOut() {
+    setOpen(false)
+    if (isStudentOnly) {
+      signOutStudent()
+      navigate('/login', { replace: true })
+      return
+    }
+    signOut()
+  }
 
   return (
     <div className="user-menu" ref={wrapRef}>
@@ -37,14 +55,14 @@ export default function UserMenu() {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        {avatarUrl ? (
-          <img src={avatarUrl} alt="" className="header-avatar" />
+        {shownPhoto ? (
+          <img src={shownPhoto} alt="" className="header-avatar" />
         ) : (
           <span className="header-avatar-fallback" aria-hidden="true">
             {initial}
           </span>
         )}
-        <span className="user-menu-name">{displayName || 'Student'}</span>
+        <span className="user-menu-name">{shownName || 'Student'}</span>
         <span className="user-menu-chevron" aria-hidden="true">
           ▾
         </span>
@@ -53,37 +71,44 @@ export default function UserMenu() {
       {open && (
         <div className="user-menu-panel" role="menu">
           <div className="user-menu-identity">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="" className="user-menu-avatar-lg" />
+            {shownPhoto ? (
+              <img src={shownPhoto} alt="" className="user-menu-avatar-lg" />
             ) : (
               <span className="user-menu-avatar-lg fallback">{initial}</span>
             )}
             <div>
-              <div className="user-menu-display">{displayName || 'Student'}</div>
-              <div className="user-menu-email">{user?.email}</div>
+              <div className="user-menu-display">{shownName || 'Student'}</div>
+              <div className="user-menu-email">{shownSub}</div>
               {role && <div className="user-menu-role">{role}</div>}
             </div>
           </div>
-          <button
-            type="button"
-            role="menuitem"
-            className="user-menu-item"
-            onClick={() => {
-              setOpen(false)
-              navigate('/profile')
-            }}
-          >
-            My profile
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="user-menu-item"
-            onClick={() => {
-              setOpen(false)
-              signOut()
-            }}
-          >
+          {!isStudentOnly && (
+            <button
+              type="button"
+              role="menuitem"
+              className="user-menu-item"
+              onClick={() => {
+                setOpen(false)
+                navigate('/profile')
+              }}
+            >
+              My profile
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              role="menuitem"
+              className="user-menu-item"
+              onClick={() => {
+                setOpen(false)
+                navigate('/admin/students')
+              }}
+            >
+              Manage students
+            </button>
+          )}
+          <button type="button" role="menuitem" className="user-menu-item" onClick={handleSignOut}>
             Sign out
           </button>
         </div>
