@@ -9,55 +9,59 @@ export default function StudentHomePage() {
   const name = student?.fullName || displayName || 'Student'
 
   return (
-    <section className="guide student-home">
-      <span className="home-orb home-orb--a" aria-hidden />
-      <span className="home-orb home-orb--b" aria-hidden />
-      <span className="home-orb home-orb--c" aria-hidden />
+    <section className="guide sh">
       <Header title="Welcome" subtitle="Choose where to go" />
 
-      <div className="student-home-stage">
-        <div className="student-home-hello">
-          <span className="student-home-photo-wrap">
+      <div className="sh-hero">
+        <div className="sh-hero-text">
+          <span className="sh-photo-wrap">
             {student?.photoUrl ? (
-              <img src={student.photoUrl} alt="" className="student-home-photo" />
+              <img src={student.photoUrl} alt="" className="sh-photo" />
             ) : (
-              <span className="student-home-photo student-home-photo--empty" aria-hidden>
+              <span className="sh-photo sh-photo--empty" aria-hidden>
                 {name.slice(0, 1).toUpperCase()}
               </span>
             )}
           </span>
-          <p className="student-home-salaam">Assalamu Alaikum</p>
-          <h2 className="student-home-name">{name}</h2>
-          <span className="student-home-rule" aria-hidden />
-          <p className="student-home-prompt">What would you like to do today?</p>
+          <div className="sh-greeting">
+            <p className="sh-salaam">Assalamu Alaikum</p>
+            <h2 className="sh-name">{name}</h2>
+            <span className="sh-rule" aria-hidden />
+            <p className="sh-prompt">What would you like to do today?</p>
+          </div>
         </div>
+        <img
+          className="sh-logo"
+          src={`${import.meta.env.BASE_URL}aqqa-primary-gold.png`}
+          alt="Al Quran Qirat Academy for Excellence"
+        />
+      </div>
 
-        <div className="student-home-cards">
-          <Link to="/my-progress" className="student-home-card student-home-card--progress">
-            <span className="student-home-icon" aria-hidden>
-              📈
-            </span>
+      <div className="sh-cards">
+        <Link to="/my-progress" className="sh-card">
+          <span className="sh-icon sh-icon--green" aria-hidden>
+            📈
+          </span>
+          <span className="sh-card-body">
             <strong>My Progress</strong>
-            <span className="student-home-desc">
-              See your Taraweeh plan, daily mentor scores and how you are improving.
-            </span>
-            <span className="student-home-go" aria-hidden>
-              Open →
-            </span>
-          </Link>
-          <Link to="/practice" className="student-home-card student-home-card--learn">
-            <span className="student-home-icon" aria-hidden>
-              📖
-            </span>
+            <span>See your Taraweeh plan, daily mentor scores and how you are improving.</span>
+          </span>
+          <span className="sh-arrow" aria-hidden>
+            →
+          </span>
+        </Link>
+        <Link to="/practice" className="sh-card">
+          <span className="sh-icon sh-icon--gold" aria-hidden>
+            📖
+          </span>
+          <span className="sh-card-body">
             <strong>Learn &amp; Practise Quran</strong>
-            <span className="student-home-desc">
-              Listen to the Qari, imitate each ayah and record your recitation.
-            </span>
-            <span className="student-home-go" aria-hidden>
-              Start →
-            </span>
-          </Link>
-        </div>
+            <span>Listen to the Qari, imitate each ayah and record your recitation.</span>
+          </span>
+          <span className="sh-arrow" aria-hidden>
+            →
+          </span>
+        </Link>
       </div>
     </section>
   )
