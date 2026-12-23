@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import Header from '../../components/Layout/Header'
 import AdminNav from '../../components/Progress/AdminNav'
+import StudentMultiSelect from '../../components/Progress/StudentMultiSelect'
 import { StudentChip } from '../../components/Progress/AssessmentTable'
 import { COMPARE_COLORS, RadarCompare, TrendCompare } from '../../components/Progress/CompareCharts'
 import { SCORE_FIELDS, formatScore, scoredTimeline, todayIso } from '../../services/assessment'
@@ -132,15 +133,9 @@ export default function AdminComparePage() {
     else setParams({}, { replace: true })
   }
 
-  function addStudent(id) {
-    if (id && !ids.includes(id) && ids.length < MAX_COMPARE) setIds([...ids, id])
-  }
-
   function removeStudent(id) {
     setIds(ids.filter((x) => x !== id))
   }
-
-  const available = students.filter((s) => !ids.includes(s.id))
 
   const wins = useMemo(() => {
     const tally = {}
@@ -180,23 +175,10 @@ export default function AdminComparePage() {
             ))}
           </select>
         </label>
-        <label className="rp-filter">
-          Add student
-          <select
-            value=""
-            onChange={(e) => addStudent(e.target.value)}
-            disabled={ids.length >= MAX_COMPARE || !available.length}
-          >
-            <option value="">
-              {ids.length >= MAX_COMPARE ? `Maximum ${MAX_COMPARE} students` : 'Select a student…'}
-            </option>
-            {available.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.full_name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="rp-filter">
+          Students
+          <StudentMultiSelect students={students} selected={ids} onChange={setIds} max={MAX_COMPARE} />
+        </div>
         {ids.length > 0 && (
           <button type="button" className="btn ghost rp-export" onClick={() => setIds([])}>
             Clear
@@ -216,7 +198,7 @@ export default function AdminComparePage() {
         <div className="cmp-empty">
           <strong>Choose two or more students to compare.</strong>
           <p>
-            Pick them from <em>Add student</em> above. You will see attendance, every score category, the overall
+            Tick them in the <em>Students</em> dropdown above. You will see attendance, every score category, the overall
             score and the session trend side by side.
           </p>
         </div>
