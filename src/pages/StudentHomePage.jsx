@@ -10,25 +10,26 @@ export default function StudentHomePage() {
 
   return (
     <section className="guide student-home">
+      <span className="home-orb home-orb--a" aria-hidden />
+      <span className="home-orb home-orb--b" aria-hidden />
+      <span className="home-orb home-orb--c" aria-hidden />
       <Header title="Welcome" subtitle="Choose where to go" />
 
       <div className="student-home-stage">
-        <span className="home-orb home-orb--a" aria-hidden />
-        <span className="home-orb home-orb--b" aria-hidden />
-        <span className="home-orb home-orb--c" aria-hidden />
-
         <div className="student-home-hello">
-          {student?.photoUrl ? (
-            <img src={student.photoUrl} alt="" className="student-home-photo" />
-          ) : (
-            <span className="student-home-photo student-home-photo--empty" aria-hidden>
-              {name.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <div>
-            <p className="student-home-salaam">Assalamu Alaikum,</p>
-            <h2 className="student-home-name">{name}</h2>
-          </div>
+          <span className="student-home-photo-wrap">
+            {student?.photoUrl ? (
+              <img src={student.photoUrl} alt="" className="student-home-photo" />
+            ) : (
+              <span className="student-home-photo student-home-photo--empty" aria-hidden>
+                {name.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+          </span>
+          <p className="student-home-salaam">Assalamu Alaikum</p>
+          <h2 className="student-home-name">{name}</h2>
+          <span className="student-home-rule" aria-hidden />
+          <p className="student-home-prompt">What would you like to do today?</p>
         </div>
 
         <div className="student-home-cards">
