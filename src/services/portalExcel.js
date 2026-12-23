@@ -23,8 +23,13 @@ export const PLAN_COLUMNS = [
   { key: 'practice_date', header: 'Practice date (YYYY-MM-DD)', aliases: ['date'], width: 15 },
   { key: 'taraweeh_session', header: 'Taraweeh session', aliases: ['taraweeh'], width: 16 },
   { key: 'assigned_para', header: 'Assigned para', aliases: ['para'], width: 24 },
-  { key: 'safha_range', header: 'Safha', aliases: ['safharange', 'pages'], width: 9 },
-  { key: 'rakah_range', header: "Rak'ahs", aliases: ['rakah', 'rakahrange'], width: 9 },
+  {
+    key: 'safha_range',
+    header: 'Saffa',
+    aliases: ['safha', 'safharange', 'saffarange', 'safa', 'safah', 'saffas', 'pages'],
+    width: 14,
+  },
+  { key: 'rakah_range', header: "Rak'ahs", aliases: ['rakah', 'rakahrange', 'rakats', 'rakat'], width: 12 },
   { key: 'score_h', header: 'H (Hifz)', aliases: [], width: 6 },
   { key: 'score_t', header: 'T (Tajweed)', aliases: [], width: 6 },
   { key: 'score_r', header: 'R (Rawani)', aliases: [], width: 6 },
@@ -113,6 +118,17 @@ function toParaList(value) {
     }
   }
   return [...out].filter((n) => n >= 1 && n <= 30).sort((a, b) => a - b)
+}
+
+// Saffa / Rak'ah ranges such as "1–8", "6–15" or "16–20 / 1–5" are kept as typed.
+// If Excel turned "1-8" into a date (1 Aug), turn it back into "1-8".
+function rangeText(value) {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return ''
+    const d = new Date(value.getTime() + 12 * 3600 * 1000)
+    return `${d.getDate()}-${d.getMonth() + 1}`
+  }
+  return text(value)
 }
 
 function toIntOrNull(value, label, min, max) {
@@ -242,8 +258,8 @@ export async function parsePlanFile(file) {
         practice_date: toIsoDate(r.practice_date, XLSX),
         taraweeh_session: text(r.taraweeh_session) || null,
         assigned_para: text(r.assigned_para) || null,
-        safha_range: text(r.safha_range) || null,
-        rakah_range: text(r.rakah_range) || null,
+        safha_range: rangeText(r.safha_range) || null,
+        rakah_range: rangeText(r.rakah_range) || null,
         prompts: toIntOrNull(r.prompts, 'Prompts', 0, 999),
         corrections: text(r.corrections) || null,
       }
@@ -342,7 +358,8 @@ export async function downloadPlanTemplate(students, planRows) {
       'Taraweeh plan import — one row per student per session',
       '',
       'Student ID identifies the student (already filled for current students). For a student without an ID, fill Mobile and Student name exactly as registered.',
-      'Copy a student row once per session and fill Session # (1, 2, 3 …), Practice date, Taraweeh session (e.g. 03 Ramadan), Assigned para (e.g. Tilkar Rusul (3)), Safha (e.g. 13-16) and Rak\'ahs (e.g. 13-16).',
+      'Copy a student row once per session and fill Session # (1, 2, 3 …), Practice date, Taraweeh session (e.g. 03 Ramadan), Assigned para (e.g. Tilkar Rusul (3)), Saffa (e.g. 1-8, or 16-20 / 1-5 for two ranges) and Rak\'ahs (e.g. 1-8).',
+      'Tip: format the Saffa and Rak\'ahs columns as Text so Excel does not turn 1-8 into a date (the import repairs this if it happens).',
       'Round # / Round title group sessions (e.g. 1 / Round 1 - Hifz assessment). Blank Round # = 1.',
       'Rows without Session #, date, para, safha and rak\'ahs are ignored, so the starter rows can stay as they are.',
       'Uploading again updates the same Student + Round + Session # instead of creating duplicates.',

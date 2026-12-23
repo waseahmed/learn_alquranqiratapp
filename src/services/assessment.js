@@ -10,10 +10,14 @@ export const SCORE_FIELDS = [
 export const SCORE_MIN = 1
 export const SCORE_MAX = 10
 
+// "1–8" = 8, "16–20 / 1–5" = 5 + 5 = 10.
 export function rakahCount(range) {
-  const m = String(range || '').match(/(\d+)\s*[-–]\s*(\d+)/)
-  if (m) return Math.max(0, Number(m[2]) - Number(m[1]) + 1)
-  return /^\s*\d+\s*$/.test(String(range || '')) ? 1 : 0
+  const text = String(range || '')
+  const matches = [...text.matchAll(/(\d+)\s*[-–—]\s*(\d+)/g)]
+  if (matches.length) {
+    return matches.reduce((n, m) => n + Math.max(0, Number(m[2]) - Number(m[1]) + 1), 0)
+  }
+  return /^\s*\d+\s*$/.test(text) ? 1 : 0
 }
 
 export function sessionAverage(session) {
