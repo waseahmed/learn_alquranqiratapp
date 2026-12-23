@@ -11,7 +11,8 @@ import {
 export default function AppLayout() {
   const navigate = useNavigate()
   const location = useLocation()
-  const isShadowPractice = /^\/practice\/shadow(\/|$)/.test(location.pathname)
+  const isShadowPractice =
+    /^\/practice\/shadow(\/|$)/.test(location.pathname) || location.pathname === '/home'
   const saved = loadLastPosition()
   const [surah, setSurah] = useState(saved?.surah || 1)
   const [ayah, setAyah] = useState(saved?.ayah || 1)

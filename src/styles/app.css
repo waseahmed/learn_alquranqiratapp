@@ -7718,3 +7718,236 @@ a.btn.primary {
   color: #1c5a31;
   font-weight: 600;
 }
+
+/* ---- Student home animations ---- */
+.student-home-stage {
+  position: relative;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 12px 4px 40px;
+  overflow: hidden;
+}
+
+.home-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.home-orb--a {
+  width: 220px;
+  height: 220px;
+  top: -40px;
+  left: -60px;
+  background: #3fa66a;
+  animation: home-float 9s ease-in-out infinite;
+}
+
+.home-orb--b {
+  width: 180px;
+  height: 180px;
+  top: 40%;
+  right: -50px;
+  background: #e2b860;
+  animation: home-float 11s ease-in-out infinite reverse;
+}
+
+.home-orb--c {
+  width: 140px;
+  height: 140px;
+  bottom: -30px;
+  left: 35%;
+  background: #9fd3b0;
+  animation: home-float 13s ease-in-out infinite;
+}
+
+@keyframes home-float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(24px, -22px) scale(1.12);
+  }
+}
+
+.student-home-hello,
+.student-home-cards {
+  position: relative;
+  z-index: 1;
+}
+
+.student-home-hello {
+  animation: home-rise 0.6s ease both;
+}
+
+.student-home-photo {
+  animation: home-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both 0.1s;
+  box-shadow: 0 0 0 0 rgba(201, 147, 52, 0.5);
+  animation:
+    home-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both 0.1s,
+    home-ring 2.8s ease-out infinite 1s;
+}
+
+@keyframes home-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes home-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(201, 147, 52, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(201, 147, 52, 0);
+  }
+}
+
+@keyframes home-rise {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.student-home-name {
+  background: linear-gradient(90deg, var(--green), var(--gold), var(--green));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: home-shine 5s linear infinite;
+}
+
+@keyframes home-shine {
+  to {
+    background-position: 200% center;
+  }
+}
+
+.student-home-card {
+  position: relative;
+  overflow: hidden;
+  animation: home-rise 0.6s ease both;
+}
+
+.student-home-card--progress {
+  animation-delay: 0.2s;
+}
+
+.student-home-card--learn {
+  animation-delay: 0.35s;
+}
+
+.student-home-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-18deg);
+  animation: home-sweep 5s ease-in-out infinite 1.5s;
+  pointer-events: none;
+}
+
+.student-home-card--learn::after {
+  animation-delay: 3s;
+}
+
+@keyframes home-sweep {
+  0%,
+  60% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+
+.student-home-card:hover {
+  transform: translateY(-6px) scale(1.02);
+}
+
+.student-home-card:active {
+  transform: scale(0.98);
+}
+
+.student-home-icon {
+  display: inline-block;
+  animation: home-bob 3s ease-in-out infinite;
+}
+
+.student-home-card--learn .student-home-icon {
+  animation-delay: 0.8s;
+}
+
+.student-home-card:hover .student-home-icon {
+  animation: home-wiggle 0.6s ease;
+}
+
+@keyframes home-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes home-wiggle {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  30% {
+    transform: rotate(-12deg) scale(1.2);
+  }
+  60% {
+    transform: rotate(10deg) scale(1.2);
+  }
+}
+
+.student-home-go {
+  margin-top: 6px;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.student-home-card:hover .student-home-go,
+.student-home-card:focus-visible .student-home-go {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+@media (hover: none) {
+  .student-home-go {
+    opacity: 0.9;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-home-stage *,
+  .student-home-stage *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
