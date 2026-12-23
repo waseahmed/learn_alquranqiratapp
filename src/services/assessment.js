@@ -70,6 +70,86 @@ export function shiftIso(iso, days) {
   return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`
 }
 
+function byDateThenSession(a, b) {
+  return (
+    String(a.practice_date || '9999').localeCompare(String(b.practice_date || '9999')) ||
+    (a.round_no || 0) - (b.round_no || 0) ||
+    (a.session_no || 0) - (b.session_no || 0)
+  )
+}
+
+// Attended = assessed; missed = date has passed (or is today) without an assessment.
+export function attendanceStats(sessions, today = todayIso()) {
+  let attended = 0
+  let missed = 0
+  let upcoming = 0
+  for (const s of sessions) {
+    if (s.scored_at) attended += 1
+    else if (s.practice_date && s.practice_date < today) missed += 1
+    else upcoming += 1
+  }
+  const due = attended + missed
+  return { attended, missed, upcoming, due, rate: due ? attended / due : null }
+}
+
+export function focusAreas(perField, count = 2) {
+  return SCORE_FIELDS.map((f) => ({ ...f, value: perField[f.key] }))
+    .filter((f) => f.value != null)
+    .sort((a, b) => a.value - b.value)
+    .slice(0, count)
+}
+
+export function strongestArea(perField) {
+  const list = SCORE_FIELDS.map((f) => ({ ...f, value: perField[f.key] })).filter((f) => f.value != null)
+  if (!list.length) return null
+  return list.sort((a, b) => b.value - a.value)[0]
+}
+
+export function scoredTimeline(sessions) {
+  return sessions
+    .filter((s) => s.scored_at)
+    .sort(byDateThenSession)
+    .map((s) => ({ ...s, avg: sessionAverage(s) }))
+    .filter((s) => s.avg != null)
+}
+
+// Compares the last 3 assessed sessions with the 3 before them.
+export function scoreTrend(sessions) {
+  const t = scoredTimeline(sessions)
+  if (t.length < 4) return null
+  const recent = t.slice(-3)
+  const before = t.slice(-6, -3)
+  const avg = (arr) => arr.reduce((n, s) => n + s.avg, 0) / arr.length
+  return avg(recent) - avg(before)
+}
+
+export function weakestSessions(sessions, count = 3) {
+  return scoredTimeline(sessions)
+    .sort((a, b) => a.avg - b.avg)
+    .slice(0, count)
+}
+
+export function nextSession(sessions, today = todayIso()) {
+  return (
+    sessions
+      .filter((s) => !s.scored_at && s.practice_date && s.practice_date >= today)
+      .sort(byDateThenSession)[0] || null
+  )
+}
+
+// Consecutive assessed sessions, counting back from the most recent due session.
+export function attendanceStreak(sessions, today = todayIso()) {
+  const due = sessions
+    .filter((s) => s.scored_at || (s.practice_date && s.practice_date < today))
+    .sort(byDateThenSession)
+  let streak = 0
+  for (let i = due.length - 1; i >= 0; i -= 1) {
+    if (!due[i].scored_at) break
+    streak += 1
+  }
+  return streak
+}
+
 export function groupByRound(sessions) {
   const map = new Map()
   for (const s of sessions) {
