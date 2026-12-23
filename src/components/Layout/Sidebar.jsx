@@ -289,6 +289,13 @@ export default function Sidebar({
                 Reports
               </NavLink>
               <NavLink
+                to="/admin/compare"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                Compare students
+              </NavLink>
+              <NavLink
                 to="/admin/import"
                 className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
                 onClick={onCloseMobile}

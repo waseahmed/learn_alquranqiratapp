@@ -11,7 +11,7 @@
   --red: #a8493e;
   --shadow: 0 9px 24px rgba(51, 73, 44, 0.07);
   --font-sans:
-    'Roboto', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial,
+    'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial,
     sans-serif;
   --font-arabic: 'Traditional Arabic', 'Noto Naskh Arabic', Amiri, serif;
 }
@@ -5444,7 +5444,7 @@ a.btn.primary {
   margin: 0;
   padding: 22px 28px 36px;
   color: #f3f0e8;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-sans);
   box-sizing: border-box;
 }
 
@@ -9050,4 +9050,171 @@ a.btn.primary {
   font-size: 10.5px;
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* ---- Compare students ---- */
+.cmp-empty {
+  padding: 28px;
+  text-align: center;
+  background: #fff;
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  color: var(--muted);
+}
+
+.cmp-empty strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--green);
+  font-size: 17px;
+}
+
+.cmp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.cmp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--cmp);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.cmp-card small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cmp-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cmp-remove:hover {
+  background: var(--soft);
+  color: var(--red);
+}
+
+.cmp-card-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.cmp-card-score b {
+  font-size: 34px;
+  line-height: 1;
+  color: var(--cmp);
+}
+
+.cmp-card-score span {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.cmp-wins {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.cmp-radar {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+}
+
+.cmp-grid {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.cmp-axis {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.cmp-axis-num {
+  font-size: 10px;
+  fill: var(--muted);
+}
+
+.cmp-trend-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cmp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cmp-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 5px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.cmp-table td:not(:first-child),
+.cmp-table th:not(:first-child) {
+  text-align: center;
+}
+
+.cmp-table td:first-child {
+  font-weight: 600;
+}
+
+.cmp-group td {
+  background: var(--soft);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.cmp-best {
+  background: #eef6ea;
+  color: #1c5a31;
+  font-weight: 800;
 }
