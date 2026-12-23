@@ -290,6 +290,17 @@ function instructionsSheet(XLSX, lines) {
   return ws
 }
 
+export async function downloadTable(filename, sheetName, headers, rows) {
+  const XLSX = await loadXlsx()
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows])
+  ws['!cols'] = headers.map((h, i) => ({
+    wch: Math.max(String(h).length, ...rows.map((r) => String(r[i] ?? '').length)) + 2,
+  }))
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, sheetName)
+  XLSX.writeFile(wb, filename)
+}
+
 export async function downloadStudentsTemplate(students) {
   const XLSX = await loadXlsx()
   const data = students.map((s) => ({

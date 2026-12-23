@@ -154,6 +154,14 @@ export function adminImportPlan(rows, replace) {
   return rpc('portal_admin_import_plan', { p_rows: rows, p_replace: Boolean(replace) })
 }
 
+export async function adminStudentStats(round, today) {
+  const { data, error } = await rpc('portal_admin_student_stats', {
+    p_round: round ?? null,
+    p_today: today ?? null,
+  })
+  return { data, error }
+}
+
 export async function adminExportPlan() {
   const { data, error } = await rpc('portal_admin_export_plan')
   return { data: Array.isArray(data) ? data : [], error }

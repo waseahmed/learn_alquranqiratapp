@@ -7,6 +7,8 @@ import AdminProgressPage from './pages/admin/AdminProgressPage.jsx'
 import AdminStudentSheetPage from './pages/admin/AdminStudentSheetPage.jsx'
 import AdminDailyScoresPage from './pages/admin/AdminDailyScoresPage.jsx'
 import AdminImportPage from './pages/admin/AdminImportPage.jsx'
+import AdminReportsPage from './pages/admin/AdminReportsPage.jsx'
+import AdminLayout from './components/Progress/AdminLayout.jsx'
 import StudentHomePage from './pages/StudentHomePage.jsx'
 import MyProgressPage from './pages/MyProgressPage.jsx'
 import { AuthLoader } from './components/Auth/AuthLoader'
@@ -96,11 +98,15 @@ export default function App() {
         <Route path="common-mistakes" element={<CommonMistakesPage />} />
         <Route path="compare-audio" element={<Navigate to="/practice" replace />} />
         <Route path="my-attempts" element={<MyAttemptsPage />} />
-        <Route path="admin/students" element={<AdminStudentsPage />} />
-        <Route path="admin/progress" element={<AdminProgressPage />} />
-        <Route path="admin/progress/:studentId" element={<AdminStudentSheetPage />} />
-        <Route path="admin/scores" element={<AdminDailyScoresPage />} />
-        <Route path="admin/import" element={<AdminImportPage />} />
+        <Route path="admin" element={<AdminLayout />}>
+          <Route index element={<Navigate to="/admin/progress" replace />} />
+          <Route path="students" element={<AdminStudentsPage />} />
+          <Route path="progress" element={<AdminProgressPage />} />
+          <Route path="progress/:studentId" element={<AdminStudentSheetPage />} />
+          <Route path="scores" element={<AdminDailyScoresPage />} />
+          <Route path="import" element={<AdminImportPage />} />
+          <Route path="reports" element={<AdminReportsPage />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
