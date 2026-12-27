@@ -9422,84 +9422,123 @@ a.btn.primary {
   cursor: pointer;
 }
 
-/* ---- Mushaf corrections ---- */
+/* ---- Mushaf corrections: printed Hafizi page ---- */
+@font-face {
+  font-family: 'IndoPak Nastaleeq';
+  src: url('https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff2') format('woff2');
+  font-display: swap;
+}
+
+.mushaf-sheet {
+  max-width: 640px;
+}
+
 .mushaf {
-  padding: 18px 16px 22px;
-  background: #fffdf7;
-  border: 1px solid #e4d7b4;
-  border-radius: 16px;
+  padding: 10px 12px 8px;
+  background: #fff;
+  color: #111;
+  font-family: 'IndoPak Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif;
   box-shadow: var(--shadow);
-  font-family: var(--font-arabic);
 }
 
 .mushaf-head {
   display: flex;
   justify-content: space-between;
+  align-items: flex-end;
   gap: 8px;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #eadfbe;
-  color: var(--green);
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 700;
+  padding: 0 10px 4px;
+  font-size: 18px;
+  line-height: 1.8;
+}
+
+.mushaf-page-no {
+  min-width: 1.5em;
+  font-family: 'Noto Naskh Arabic', serif;
+  font-size: 16px;
+  text-align: center;
+}
+
+.mushaf-frame {
+  padding: 7px;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    repeating-linear-gradient(45deg, #1a6d88 0 5px, #c9a24a 5px 8px, #1a6d88 8px 13px, #8ec4d4 13px 16px) border-box;
+  border: 9px solid transparent;
+}
+
+.mushaf-body {
+  border: 1.5px solid #1a6d88;
+  padding: 0 10px 2px;
 }
 
 .mushaf-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px 10px;
-  padding: 4px 0;
-  font-size: clamp(26px, 3.4vw, 36px);
-  line-height: 2.05;
+  border-bottom: 1px solid #1a1a1a;
+  padding: 0 2px;
+  font-size: clamp(20px, 2.7vw, 28px);
+  line-height: 2.15;
+  text-align: justify;
+  text-align-last: justify;
+}
+
+.mushaf-line:last-child {
+  border-bottom: none;
 }
 
 .mushaf-word {
-  display: inline-flex;
   white-space: nowrap;
+  margin-inline: 0.08em;
+}
+
+.mushaf-word--pick {
+  cursor: pointer;
 }
 
 .mushaf-ayah {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.4em;
-  margin: 0 2px;
-  color: var(--gold);
-  font-size: 0.72em;
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0 0.12em;
+  border: 1.5px solid #222;
+  border-radius: 50%;
+  font-family: 'Noto Naskh Arabic', serif;
+  font-size: 0.62em;
+  line-height: 1;
+  vertical-align: middle;
 }
 
-.mushaf-hurf {
-  padding: 0 1px;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: #1a1a1a;
-  font: inherit;
-  line-height: inherit;
-  cursor: pointer;
+.mushaf-foot {
+  padding-top: 2px;
+  text-align: center;
+  font-family: 'Noto Naskh Arabic', serif;
+  font-size: 16px;
+  line-height: 1.8;
 }
 
-button.mushaf-hurf:hover,
-.mushaf-hurf--on {
-  background: #f4e3b8;
+.mushaf-hint {
+  margin: 8px 2px 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
 }
 
-.mushaf-hurf--issue {
-  background: #f8d5cf;
-  box-shadow: inset 0 -3px 0 var(--red);
+::highlight(aqqa-issue) {
+  background: #f6c7c0;
   color: #7a2e26;
 }
 
-.mushaf-hurf--done {
-  background: #dcecdc;
-  box-shadow: inset 0 -3px 0 var(--green);
+::highlight(aqqa-done) {
+  background: #d5ead5;
+}
+
+::highlight(aqqa-active) {
+  background: #f4e3b8;
 }
 
 .corr-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.8fr);
+  grid-template-columns: minmax(0, 1fr) 280px;
   gap: 16px;
   align-items: start;
 }

@@ -19,15 +19,37 @@ export function issueLabel(id) {
   return ISSUE_TYPES.find((t) => t.id === id)?.label || id
 }
 
-/** Split a word into huruf. Each huruf keeps its harakat, so a click lands on one letter. */
-export function splitLetters(text) {
+/** Huruf with their offsets in the original word, so a click on joined text can find the letter. */
+export function letterRanges(text) {
   const raw = String(text || '')
   if (!raw) return []
-  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-    const seg = new Intl.Segmenter('ar', { granularity: 'grapheme' })
-    return [...seg.segment(raw)].map((s) => s.segment).filter(isHurf)
-  }
-  return [...raw].filter(isHurf)
+  const parts =
+    typeof Intl !== 'undefined' && Intl.Segmenter
+      ? [...new Intl.Segmenter('ar', { granularity: 'grapheme' }).segment(raw)].map((s) => ({
+          letter: s.segment,
+          start: s.index,
+          end: s.index + s.segment.length,
+        }))
+      : [...raw].map((letter, start) => ({ letter, start, end: start + letter.length }))
+  return parts.filter((p) => isHurf(p.letter))
+}
+
+/** Split a word into huruf. Each huruf keeps its harakat, so a click lands on one letter. */
+export function splitLetters(text) {
+  return letterRanges(text).map((p) => p.letter)
+}
+
+export function letterIndexAt(ranges, offset) {
+  if (!ranges.length) return 0
+  const hit = ranges.findIndex((r) => offset >= r.start && offset < r.end)
+  if (hit >= 0) return hit
+  const next = ranges.findIndex((r) => r.start >= offset)
+  return next >= 0 ? next : ranges.length - 1
+}
+
+/** Drop invisible marks. Keep Indo-Pak waqf signs, which use private-use codes. */
+export function cleanIndopak(text) {
+  return String(text || '').replace(/[\u200B-\u200F\uFEFF]/g, '')
 }
 
 function isHurf(g) {
@@ -78,7 +100,7 @@ export async function fetchMushafPage(page) {
       const lineNo = word.line_number || 1
       if (!lines.has(lineNo)) lines.set(lineNo, [])
       const isEnd = word.char_type_name === 'end'
-      const text = word.text_indopak || word.text || ''
+      const text = cleanIndopak(word.text_indopak || word.text || '')
       lines.get(lineNo).push({
         surah,
         ayah,
@@ -86,6 +108,7 @@ export async function fetchMushafPage(page) {
         text,
         isEnd,
         letters: isEnd ? [] : splitLetters(text),
+        ranges: isEnd ? [] : letterRanges(text),
       })
     }
   }
