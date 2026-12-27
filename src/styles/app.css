@@ -13,7 +13,7 @@
   --font-sans:
     'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial,
     sans-serif;
-  --font-arabic: 'Traditional Arabic', 'Noto Naskh Arabic', Amiri, serif;
+  --font-arabic: 'Noto Naskh Arabic', 'Traditional Arabic', Amiri, serif;
 }
 
 * {
@@ -9420,4 +9420,297 @@ a.btn.primary {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* ---- Mushaf corrections ---- */
+.mushaf {
+  padding: 18px 16px 22px;
+  background: #fffdf7;
+  border: 1px solid #e4d7b4;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  font-family: var(--font-arabic);
+}
+
+.mushaf-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eadfbe;
+  color: var(--green);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mushaf-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 10px;
+  padding: 4px 0;
+  font-size: clamp(26px, 3.4vw, 36px);
+  line-height: 2.05;
+}
+
+.mushaf-word {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.mushaf-ayah {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  margin: 0 2px;
+  color: var(--gold);
+  font-size: 0.72em;
+}
+
+.mushaf-hurf {
+  padding: 0 1px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #1a1a1a;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+button.mushaf-hurf:hover,
+.mushaf-hurf--on {
+  background: #f4e3b8;
+}
+
+.mushaf-hurf--issue {
+  background: #f8d5cf;
+  box-shadow: inset 0 -3px 0 var(--red);
+  color: #7a2e26;
+}
+
+.mushaf-hurf--done {
+  background: #dcecdc;
+  box-shadow: inset 0 -3px 0 var(--green);
+}
+
+.corr-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .corr-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.corr-side {
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.corr-side h3 {
+  margin: 0 0 10px;
+  color: var(--green);
+}
+
+.corr-side h3 small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.corr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.corr-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.corr-item--done {
+  opacity: 0.72;
+}
+
+.corr-open {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.corr-letter {
+  flex: 0 0 auto;
+  min-width: 42px;
+  color: var(--red);
+  font-family: var(--font-arabic);
+  font-size: 28px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.corr-open b,
+.corr-open small,
+.corr-note {
+  display: block;
+}
+
+.corr-open small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.corr-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.corr-tags em {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f8e4e0;
+  color: var(--red);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.corr-note {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.corr-status {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.issue-dialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0;
+}
+
+.issue-hurf {
+  color: var(--red);
+  font-family: var(--font-arabic);
+  font-size: 36px;
+}
+
+.issue-word {
+  margin: 0 0 12px;
+  font-family: var(--font-arabic);
+  font-size: 28px;
+}
+
+.issue-word small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+.issue-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+
+.issue-type {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.issue-type small {
+  color: var(--muted);
+  font-family: var(--font-arabic);
+  font-weight: 500;
+}
+
+.issue-type--on {
+  border-color: var(--green);
+  background: #eef6ea;
+  color: var(--green);
+}
+
+.issue-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.issue-note textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 500;
+  resize: vertical;
+}
+
+.issue-delete {
+  margin-right: auto;
+  color: var(--red);
+}
+
+.corr-student-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 14px;
+}
+
+.corr-preview {
+  margin-top: 18px;
+}
+
+.corr-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
 }

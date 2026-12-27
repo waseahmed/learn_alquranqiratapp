@@ -83,6 +83,11 @@ export default function AdminStudentSheetPage() {
       <Link to="/admin/progress" className="admin-back">
         ← All students
       </Link>
+      {studentId && (
+        <Link to={`/admin/corrections?student=${studentId}`} className="admin-back">
+          Mark huruf corrections →
+        </Link>
+      )}
 
       {error && (
         <p className="login-error" role="alert">

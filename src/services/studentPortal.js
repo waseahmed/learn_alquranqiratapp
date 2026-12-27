@@ -221,3 +221,49 @@ export async function adminDeleteStudent(id) {
 export function fetchStudentProgress(studentId, mobile) {
   return rpc('portal_student_progress', { p_student_id: studentId, p_mobile: mobile })
 }
+
+export async function adminListIssues(studentId) {
+  const { data, error } = await rpc('portal_admin_list_issues', { p_student_id: studentId })
+  return { data: Array.isArray(data) ? data : [], error }
+}
+
+export function adminSaveIssue(payload) {
+  return rpc('portal_admin_save_issue', {
+    p_student_id: payload.studentId,
+    p_juz: payload.juz,
+    p_page: payload.page,
+    p_surah: payload.surah,
+    p_ayah: payload.ayah,
+    p_word_pos: payload.wordPos,
+    p_letter_index: payload.letterIndex,
+    p_letter_text: payload.letter,
+    p_word_text: payload.word,
+    p_issue_types: payload.types,
+    p_note: payload.note,
+  })
+}
+
+export function adminSetIssueStatus(id, status) {
+  return rpc('portal_admin_set_issue_status', { p_id: id, p_status: status })
+}
+
+export function adminDeleteIssue(id) {
+  return rpc('portal_admin_delete_issue', { p_id: id })
+}
+
+export async function fetchStudentIssues(studentId, mobile) {
+  const { data, error } = await rpc('portal_student_issues', {
+    p_student_id: studentId,
+    p_mobile: mobile,
+  })
+  return { data: Array.isArray(data) ? data : [], error }
+}
+
+export function markStudentIssue(studentId, mobile, id, corrected) {
+  return rpc('portal_student_mark_issue', {
+    p_student_id: studentId,
+    p_mobile: mobile,
+    p_id: id,
+    p_corrected: corrected,
+  })
+}

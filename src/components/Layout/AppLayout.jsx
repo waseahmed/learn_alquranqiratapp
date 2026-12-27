@@ -15,6 +15,7 @@ export default function AppLayout() {
     /^\/practice\/shadow(\/|$)/.test(location.pathname) ||
     location.pathname === '/home' ||
     location.pathname === '/my-progress' ||
+    location.pathname === '/my-corrections' ||
     /^\/admin(\/|$)/.test(location.pathname)
   const saved = loadLastPosition()
   const [surah, setSurah] = useState(saved?.surah || 1)

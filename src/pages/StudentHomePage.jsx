@@ -62,6 +62,18 @@ export default function StudentHomePage() {
             →
           </span>
         </Link>
+        <Link to="/my-corrections" className="sh-card">
+          <span className="sh-icon sh-icon--green" aria-hidden>
+            ✍️
+          </span>
+          <span className="sh-card-body">
+            <strong>My Corrections</strong>
+            <span>See the huruf and tajweed notes your mentor marked for you.</span>
+          </span>
+          <span className="sh-arrow" aria-hidden>
+            →
+          </span>
+        </Link>
       </div>
     </section>
   )

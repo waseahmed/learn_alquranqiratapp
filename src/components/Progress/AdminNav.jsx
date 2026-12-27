@@ -4,6 +4,7 @@ const LINKS = [
   { to: '/admin/progress', label: 'Student progress' },
   { to: '/admin/attendance', label: 'Attendance' },
   { to: '/admin/scores', label: 'Daily scores' },
+  { to: '/admin/corrections', label: 'Corrections' },
   { to: '/admin/reports', label: 'Reports' },
   { to: '/admin/compare', label: 'Compare' },
   { to: '/admin/import', label: 'Import & templates' },
