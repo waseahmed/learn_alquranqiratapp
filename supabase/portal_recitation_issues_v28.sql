@@ -5,7 +5,7 @@ create table if not exists public.portal_recitation_issues (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.portal_students (id) on delete cascade,
   juz_no smallint not null check (juz_no between 1 and 30),
-  page_no smallint not null check (page_no between 1 and 604),
+  page_no smallint not null check (page_no between 1 and 610),
   surah_no smallint not null check (surah_no between 1 and 114),
   ayah_no smallint not null check (ayah_no >= 1),
   word_pos smallint not null check (word_pos >= 1),

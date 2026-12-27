@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Header from '../components/Layout/Header'
 import MushafPage from '../components/Progress/MushafPage'
 import { useStudentSession } from '../contexts/StudentSessionContext'
-import { pageInJuz, surahName } from '../data/mushafPages'
+import { pageInJuz, paraLabel, surahName } from '../data/mushafPages'
 import { fetchStudentIssues, markStudentIssue } from '../services/studentPortal'
 import { fetchMushafPage, hurufKey, issueLabel } from '../services/mushaf'
 import { formatShortDate } from '../services/assessment'
@@ -116,7 +116,7 @@ export default function MyCorrectionsPage() {
                         {surahName(issue.surah_no)} {issue.surah_no}:{issue.ayah_no}
                       </b>
                       <small>
-                        Para {issue.juz_no} · page {pageInJuz(issue.page_no)} · {formatShortDate(issue.updated_at?.slice(0, 10))}
+                        {paraLabel(issue.juz_no)} · page {pageInJuz(issue.page_no)} · {formatShortDate(issue.updated_at?.slice(0, 10))}
                       </small>
                       <span className="corr-tags">
                         {(issue.issue_types || []).map((t) => (

@@ -1,4 +1,4 @@
-import { surahName } from '../../data/mushafPages'
+import { paraLabel, surahName } from '../../data/mushafPages'
 import { hurufKey } from '../../services/mushaf'
 
 /**
@@ -12,7 +12,7 @@ export default function MushafPage({ page, issues, activeKey, onHuruf }) {
   return (
     <div className="mushaf" dir="rtl" lang="ar">
       <div className="mushaf-head">
-        <span>Para {page.juz}</span>
+        <span>{paraLabel(page.juz)}</span>
         <span>{firstSurah ? surahName(firstSurah) : ''}</span>
         <span>
           Page {page.pageInJuz} · {page.page}

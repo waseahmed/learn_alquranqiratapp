@@ -1,6 +1,9 @@
 import { pageInJuz, juzOfPage } from '../data/mushafPages'
 
-const API = 'https://api.quran.com/api/v4'
+// Indo-Pak 15-line Hafizi layout (mushaf 6, 610 pages). The public quran.com host
+// still caps pages at 604, so the CDN host is used for this mushaf.
+const API = 'https://api.qurancdn.com/api/qdc'
+const MUSHAF = 6
 const pageCache = new Map()
 
 export const ISSUE_TYPES = [
@@ -22,9 +25,18 @@ export function splitLetters(text) {
   if (!raw) return []
   if (typeof Intl !== 'undefined' && Intl.Segmenter) {
     const seg = new Intl.Segmenter('ar', { granularity: 'grapheme' })
-    return [...seg.segment(raw)].map((s) => s.segment).filter((g) => g.trim() && g !== '\u0640')
+    return [...seg.segment(raw)].map((s) => s.segment).filter(isHurf)
   }
-  return [...raw].filter((ch) => ch.trim() && ch !== '\u0640')
+  return [...raw].filter(isHurf)
+}
+
+function isHurf(g) {
+  if (!g || !g.trim() || g === '\u0640') return false
+  // Drop zero-width and private-use marks that Indo-Pak text sometimes carries.
+  return ![...g].some((ch) => {
+    const c = ch.codePointAt(0)
+    return c === 0x200b || c === 0x200c || c === 0x200d || c === 0xfeff || (c >= 0xe000 && c <= 0xf8ff)
+  })
 }
 
 export function issueKey(issue) {
@@ -35,28 +47,38 @@ export function hurufKey(surah, ayah, wordPos, letterIndex) {
   return `${surah}:${ayah}:${wordPos}:${letterIndex}`
 }
 
-/** Verses on one Madani mushaf page, with words split into lines. */
+async function fetchPageVerses(page) {
+  const verses = []
+  let next = 1
+  while (next) {
+    const url =
+      `${API}/verses/by_page/${page}?mushaf=${MUSHAF}&words=true` +
+      `&word_fields=text_indopak,char_type_name,line_number` +
+      `&fields=juz_number,page_number&per_page=50&page=${next}`
+    const res = await fetch(url)
+    if (!res.ok) throw new Error('Could not load this mushaf page. Check the internet connection.')
+    const json = await res.json()
+    verses.push(...(json.verses || []))
+    next = json.pagination?.next_page || null
+  }
+  return verses
+}
+
+/** Verses on one 15-line Indo-Pak Hafizi page, with words split into lines. */
 export async function fetchMushafPage(page) {
   if (pageCache.has(page)) return pageCache.get(page)
 
-  const url =
-    `${API}/verses/by_page/${page}?words=true` +
-    `&word_fields=text_uthmani,char_type_name,line_number` +
-    `&fields=text_uthmani,juz_number,page_number&per_page=50`
-  const res = await fetch(url)
-  if (!res.ok) throw new Error('Could not load this mushaf page. Check the internet connection.')
-  const json = await res.json()
-
+  const verses = await fetchPageVerses(page)
   const lines = new Map()
   const surahs = []
-  for (const verse of json.verses || []) {
+  for (const verse of verses) {
     const [surah, ayah] = String(verse.verse_key || '').split(':').map(Number)
     if (surah && !surahs.includes(surah)) surahs.push(surah)
     for (const word of verse.words || []) {
       const lineNo = word.line_number || 1
       if (!lines.has(lineNo)) lines.set(lineNo, [])
       const isEnd = word.char_type_name === 'end'
-      const text = word.text_uthmani || word.text || ''
+      const text = word.text_indopak || word.text || ''
       lines.get(lineNo).push({
         surah,
         ayah,

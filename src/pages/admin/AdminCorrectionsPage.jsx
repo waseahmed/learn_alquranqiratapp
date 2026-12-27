@@ -4,7 +4,7 @@ import Header from '../../components/Layout/Header'
 import AdminNav from '../../components/Progress/AdminNav'
 import IssueDialog from '../../components/Progress/IssueDialog'
 import MushafPage from '../../components/Progress/MushafPage'
-import { juzPageRange, pageInJuz, pageOfJuz, surahName } from '../../data/mushafPages'
+import { juzPageRange, pageOfJuz, paraLabel, surahName } from '../../data/mushafPages'
 import { fetchMushafPage, hurufKey, issueLabel } from '../../services/mushaf'
 import {
   adminDeleteIssue,
@@ -149,7 +149,7 @@ export default function AdminCorrectionsPage() {
     <section className="guide admin-corrections">
       <Header
         title="Corrections"
-        subtitle="Open a para page and mark the huruf that needs work"
+        subtitle="15-line Indo-Pak Hafizi mushaf — open a para page and mark the huruf"
         menuCollapsed={menuCollapsed}
       />
       <AdminNav pendingCount={adminStats?.pending || 0} />
@@ -176,7 +176,7 @@ export default function AdminCorrectionsPage() {
             <option value="">Select para…</option>
             {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>
-                Para {n}
+                {paraLabel(n)}
               </option>
             ))}
           </select>
@@ -217,7 +217,7 @@ export default function AdminCorrectionsPage() {
             <h3>
               {student?.full_name}
               <small>
-                Para {juz} · page {pageInPara}
+                {paraLabel(juz)} · page {pageInPara}
               </small>
             </h3>
             {pageIssues.length === 0 ? (

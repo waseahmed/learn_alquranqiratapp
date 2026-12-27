@@ -1,10 +1,54 @@
-// 15-line Madani mushaf (604 pages). Page N of a para is the Nth page of that juz.
+// 15-line Indo-Pak Hafizi mushaf (610 pages), the layout used for Hifz and Taraweeh.
+// Page N of a para is the Nth page of that para. Starts verified against the Quran.com IndoPak 15-line mushaf.
 export const JUZ_START_PAGE = [
-  1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402,
-  422, 442, 462, 482, 502, 522, 542, 562, 582,
+  1, 22, 42, 62, 82, 102, 122, 142, 162, 182, 202, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402,
+  422, 442, 462, 482, 502, 522, 542, 562, 586,
 ]
 
-export const MUSHAF_PAGES = 604
+export const MUSHAF_PAGES = 610
+
+// Names used for each para in Indo-Pak madrasas.
+export const PARA_NAMES = [
+  'Alif Lam Meem',
+  'Sayaqool',
+  'Tilkal Rusull',
+  'Lan Tanaloo',
+  'Wal Mohsanat',
+  'La Yuhibbullah',
+  'Wa Iza Samiu',
+  'Wa Lau Annana',
+  'Qalal Malao',
+  "Wa A'lamu",
+  "Yatazeroon",
+  'Wa Mamin Daabbah',
+  'Wa Ma Ubarriyu',
+  'Rubama',
+  'Subhanallazi',
+  'Qal Alam',
+  'Iqtaraba Lin-Nas',
+  'Qadd Aflaha',
+  'Wa Qalallazina',
+  "A'man Khalaq",
+  'Utlu Ma Oohiya',
+  'Wa Manyaqnut',
+  'Wa Mali',
+  'Faman Azlam',
+  'Ilayhi Yuradd',
+  "Ha'a Meem",
+  'Qala Fama Khatbukum',
+  'Qadd Sami Allah',
+  'Tabarakallazi',
+  'Amma Yatasa’aloon',
+]
+
+export function paraName(n) {
+  return PARA_NAMES[n - 1] || ''
+}
+
+export function paraLabel(n) {
+  const name = paraName(n)
+  return name ? `Para ${n} · ${name}` : `Para ${n}`
+}
 
 export function juzPageRange(juz) {
   const start = JUZ_START_PAGE[juz - 1]
