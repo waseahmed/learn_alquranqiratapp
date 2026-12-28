@@ -1,80 +1,241 @@
-import { useEffect, useState } from 'react'
-import { ISSUE_TYPES } from '../../services/mushaf'
+import { useEffect, useMemo, useState } from 'react'
+import { surahName } from '../../data/mushafPages'
+import { RECITATION_CATEGORIES, TAJWEED_CATEGORIES, findSubcategory } from '../../data/assessmentCatalog'
+import {
+  baseLetter,
+  hintsForLetter,
+  issueEntries,
+  needsNote,
+  suggestedNotes,
+  validateDraft,
+} from '../../services/assessmentIssues'
+import { letterRanges } from '../../services/mushaf'
+
+const SCOPES = [
+  { id: 'harf', label: 'This Harf' },
+  { id: 'word', label: 'This word' },
+  { id: 'next', label: 'Next Harf' },
+  { id: 'ayah', label: 'This Ayah' },
+  { id: 'session', label: 'This session' },
+]
+
+function wordParts(text, letterIndex) {
+  const raw = String(text || '')
+  const range = letterRanges(raw)[letterIndex]
+  if (!range) return { before: '', letter: raw, after: '' }
+  return { before: raw.slice(0, range.start), letter: raw.slice(range.start, range.end), after: raw.slice(range.end) }
+}
 
 export default function IssueDialog({ huruf, onClose, onSave, onDelete, saving }) {
   const existing = huruf?.issue
-  const [types, setTypes] = useState([])
+  const [tab, setTab] = useState('tajweed')
+  const [categoryId, setCategoryId] = useState('')
+  const [scope, setScope] = useState('harf')
+  const [entries, setEntries] = useState([])
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
-    setTypes(existing?.issue_types || [])
+    const saved = issueEntries(existing)
+    setEntries(saved.filter((entry) => entry.subcategory))
     setNote(existing?.note || '')
+    setTab(existing?.assessment_type === 'recitation' ? 'recitation' : 'tajweed')
+    setScope(existing?.scope || (huruf?.letterIndex < 0 ? 'session' : 'harf'))
+    setCategoryId('')
     setError('')
   }, [huruf, existing])
 
+  const categories = tab === 'recitation' ? RECITATION_CATEGORIES : TAJWEED_CATEGORIES
+  const openCategory = categories.find((category) => category.id === categoryId)
+  const hints = useMemo(() => hintsForLetter(huruf?.letter).slice(0, 4), [huruf?.letter])
+  const notes = suggestedNotes(entries)
+  const parts = wordParts(huruf?.text, Math.max(0, huruf?.letterIndex || 0))
+  const sessionOnly = !huruf?.letter || huruf?.letterIndex < 0
+
   if (!huruf) return null
 
-  function toggle(id) {
-    setTypes((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]))
+  function addEntry(category, subcategory, type = tab) {
+    setEntries((prev) => {
+      if (prev.some((entry) => entry.subcategory === subcategory)) return prev
+      const sub = findSubcategory(category, subcategory)
+      return [...prev, { type, category, subcategory, label: sub?.label || subcategory }]
+    })
+    setError('')
+  }
+
+  function removeEntry(subcategory) {
+    setEntries((prev) => prev.filter((entry) => entry.subcategory !== subcategory))
   }
 
   async function save() {
-    if (!types.length && !note.trim()) {
-      setError('Choose a tajweed issue or write a note.')
+    const problem = validateDraft(entries, note)
+    if (problem) {
+      setError(problem)
       return
     }
     setError('')
-    await onSave({ types, note: note.trim() })
+    const types = [...new Set(entries.map((entry) => entry.category))]
+    const assessmentType = entries.some((entry) => entry.type === 'recitation') && entries.every((entry) => entry.type === 'recitation')
+      ? 'recitation'
+      : 'tajweed'
+    await onSave({
+      types,
+      issues: entries.map(({ type, category, subcategory }) => ({ type, category, subcategory })),
+      note: note.trim(),
+      scope: scope === 'next' ? 'harf' : scope,
+      assessmentType,
+      letterEnd:
+        scope === 'next'
+          ? Math.min((huruf.letterIndex || 0) + 1, Math.max(0, (huruf.ranges?.length || 1) - 1))
+          : scope === 'word'
+            ? Math.max(0, (huruf.ranges?.length || 1) - 1)
+            : huruf.letterIndex,
+      wordEnd: huruf.wordPos,
+    })
   }
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
       <div className="modal-card issue-dialog" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="issue-title">
-        <h3 id="issue-title">
-          Mark this huruf{' '}
-          <span className="issue-hurf" dir="rtl" lang="ar">
-            {huruf.letter}
-          </span>
-        </h3>
-        <p className="issue-word" dir="rtl" lang="ar">
-          {huruf.text}
-          <small>
-            {huruf.surah}:{huruf.ayah}
-          </small>
-        </p>
-
-        <span className="sp-label">Tajweed issue</span>
-        <div className="issue-types">
-          {ISSUE_TYPES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`issue-type${types.includes(t.id) ? ' issue-type--on' : ''}`}
-              aria-pressed={types.includes(t.id)}
-              onClick={() => toggle(t.id)}
-            >
-              {t.label}
-              <small dir="rtl">{t.urdu}</small>
-            </button>
-          ))}
+        <div className="issue-dialog-head">
+          <h3 id="issue-title">
+            {sessionOnly ? 'Mark this session' : 'Mark this Harf'}
+            {!sessionOnly && (
+              <span className="issue-hurf" dir="rtl" lang="ar">
+                {huruf.letter}
+              </span>
+            )}
+          </h3>
+          {!sessionOnly && (
+            <p className="issue-word" dir="rtl" lang="ar">
+              <span>{parts.before}</span>
+              <mark>{parts.letter}</mark>
+              <span>{parts.after}</span>
+            </p>
+          )}
+          <p className="issue-ref">
+            {huruf.surah ? `${surahName(huruf.surah)} ${huruf.surah}:${huruf.ayah}` : 'Session correction'}
+            {!sessionOnly && huruf.letter ? ` · ${baseLetter(huruf.letter)}` : ''}
+          </p>
         </div>
 
-        <label className="issue-note">
-          Note for the student
-          <textarea
-            rows={3}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. Hold the madd for 4 counts"
-          />
-        </label>
+        <div className="issue-dialog-body">
+          <div className="issue-tabs" role="tablist" aria-label="Assessment type">
+            <button type="button" role="tab" aria-selected={tab === 'tajweed'} className={tab === 'tajweed' ? 'issue-tab issue-tab--on' : 'issue-tab'} onClick={() => { setTab('tajweed'); setCategoryId('') }}>
+              Tajweed Issues
+            </button>
+            <button type="button" role="tab" aria-selected={tab === 'recitation'} className={tab === 'recitation' ? 'issue-tab issue-tab--on' : 'issue-tab'} onClick={() => { setTab('recitation'); setCategoryId('') }}>
+              Recitation Issues
+            </button>
+          </div>
 
-        {error && (
-          <p className="login-error" role="alert">
-            {error}
-          </p>
-        )}
+          <div className="issue-scopes" role="group" aria-label="Applies to">
+            {SCOPES.filter((item) => !sessionOnly || item.id === 'ayah' || item.id === 'session').map((item) => (
+              <button key={item.id} type="button" className={scope === item.id ? 'issue-scope issue-scope--on' : 'issue-scope'} onClick={() => setScope(item.id)}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'tajweed' && !sessionOnly && (categoryId === 'makharij' || categoryId === 'sifaat' || !categoryId) && (
+            <div className="issue-hints">
+              <span className="sp-label">Common pronunciation</span>
+              <div className="issue-hint-list">
+                {hints.map((hint) => (
+                  <button
+                    key={hint.id}
+                    type="button"
+                    className="issue-hint"
+                    onClick={() => {
+                      addEntry(hint.category, hint.subcategory, 'tajweed')
+                      setCategoryId(hint.category)
+                      if (!note.trim() && hint.note) setNote(hint.note)
+                    }}
+                  >
+                    {hint.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <span className="sp-label">{tab === 'tajweed' ? 'Tajweed category' : 'Recitation category'}</span>
+          <div className="issue-types">
+            {categories.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                className={`issue-type${categoryId === category.id ? ' issue-type--on' : ''}`}
+                aria-pressed={categoryId === category.id}
+                onClick={() => setCategoryId(category.id)}
+              >
+                <span>{category.label}</span>
+                <small dir="rtl" lang="ar">{category.urdu}</small>
+              </button>
+            ))}
+          </div>
+
+          {openCategory && (
+            <div className="issue-subs">
+              {openCategory.subcategories.map((sub) => {
+                const on = entries.some((entry) => entry.subcategory === sub.id)
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    className={`issue-sub${on ? ' issue-sub--on' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => (on ? removeEntry(sub.id) : addEntry(openCategory.id, sub.id))}
+                  >
+                    {sub.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {entries.length > 0 && (
+            <div className="issue-chips">
+              {entries.map((entry) => (
+                <button key={entry.subcategory} type="button" className="issue-chip" onClick={() => removeEntry(entry.subcategory)}>
+                  {entry.label}
+                  <span aria-hidden>×</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {notes.length > 0 && (
+            <div className="issue-notesuggest">
+              {notes.map((item) => (
+                <button key={item} type="button" className="issue-hint" onClick={() => setNote(item)}>
+                  {item}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <label className="issue-note">
+            Note for the student
+            {needsNote(entries) ? ' (required)' : ''}
+            <textarea
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="e.g. Hold the madd for 4 counts"
+            />
+          </label>
+
+          {existing && !existing.issues?.length && existing.issue_types?.length > 0 && entries.length === 0 && (
+            <p className="live-muted">This earlier correction used: {existing.issue_types.join(', ')}. Choose the specific issue to update it.</p>
+          )}
+
+          {error && (
+            <p className="login-error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
 
         <div className="modal-actions">
           {existing && (

@@ -228,6 +228,7 @@ export async function adminListIssues(studentId) {
 }
 
 export function adminSaveIssue(payload) {
+  const issues = payload.issues || []
   return rpc('portal_admin_save_issue', {
     p_student_id: payload.studentId,
     p_juz: payload.juz,
@@ -238,10 +239,20 @@ export function adminSaveIssue(payload) {
     p_letter_index: payload.letterIndex,
     p_letter_text: payload.letter,
     p_word_text: payload.word,
-    p_issue_types: payload.types,
+    p_issue_types: payload.types || [...new Set(issues.map((item) => item.category))],
     p_note: payload.note,
     p_session_date: payload.sessionDate,
+    p_assessment_type: payload.assessmentType || 'tajweed',
+    p_scope: payload.scope || 'harf',
+    p_letter_end: payload.letterEnd ?? payload.letterIndex,
+    p_word_end: payload.wordEnd ?? payload.wordPos,
+    p_original_text: payload.originalText || payload.word,
+    p_issues: issues,
   })
+}
+
+export function fetchAssessmentCatalog() {
+  return rpc('portal_assessment_catalog', {})
 }
 
 export function adminSetIssueStatus(id, status) {

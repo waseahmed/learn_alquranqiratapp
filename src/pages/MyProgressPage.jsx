@@ -5,6 +5,7 @@ import AssessmentTable from '../components/Progress/AssessmentTable'
 import ProgressSummary from '../components/Progress/ProgressSummary'
 import ScoreTrend from '../components/Progress/ScoreTrend'
 import StudentProgressPanel from '../components/Progress/StudentProgressPanel'
+import TajweedInsights from '../components/Progress/TajweedInsights'
 import { useStudentSession } from '../contexts/StudentSessionContext'
 import {
   attendanceStats,
@@ -185,6 +186,7 @@ export default function MyProgressPage() {
           />
 
           <div className="mp-main">
+            <TajweedInsights student={student} />
             {sessions.length === 0 ? (
               <p className="live-muted">
                 Your Taraweeh plan has not been added yet. Your mentor will add it soon, in sha Allah.

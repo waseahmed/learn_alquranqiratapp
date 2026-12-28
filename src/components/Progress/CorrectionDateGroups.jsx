@@ -1,4 +1,5 @@
-import { ISSUE_TYPES, categoryCounts } from '../../services/mushaf'
+import { categoryLabel } from '../../data/assessmentCatalog'
+import { categoryCounts } from '../../services/mushaf'
 
 function formatDay(iso) {
   if (!iso || iso === 'undated') return 'Undated'
@@ -25,13 +26,13 @@ export default function CorrectionDateGroups({ groups, openDate, onToggle, child
             {open && (
               <>
                 <div className="corr-cats">
-                  {ISSUE_TYPES.map((type) =>
-                    counts[type.id] ? (
-                      <span key={type.id}>
-                        {type.label} {counts[type.id]}
+                  {Object.entries(counts)
+                    .filter(([, count]) => count)
+                    .map(([id, count]) => (
+                      <span key={id}>
+                        {categoryLabel(id)} {count}
                       </span>
-                    ) : null,
-                  )}
+                    ))}
                   {notes ? <span>Note {notes}</span> : null}
                 </div>
                 <ul className="corr-list">{items.map((issue) => children(issue))}</ul>

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef } from 'react'
 import { paraNameAr, surahNameAr, toArabicDigits } from '../../data/mushafPages'
+import { issueCovers } from '../../services/assessmentIssues'
 import { hurufKey, letterIndexAt } from '../../services/mushaf'
 
 function caretOffset(wordEl, clientX, clientY) {
@@ -19,6 +20,16 @@ function caretOffset(wordEl, clientX, clientY) {
   return null
 }
 
+function issueFor(issues, word, letterIndex) {
+  if (!issues) return null
+  const direct = issues.get(hurufKey(word.surah, word.ayah, word.wordPos, letterIndex))
+  if (direct) return direct
+  for (const issue of issues.values()) {
+    if (issueCovers(issue, word.surah, word.ayah, word.wordPos, letterIndex, word.ranges.length)) return issue
+  }
+  return null
+}
+
 function rangesFor(root, issues, activeKey, status) {
   const ranges = []
   if (!root) return ranges
@@ -28,13 +39,9 @@ function rangesFor(root, issues, activeKey, status) {
     const word = JSON.parse(el.getAttribute('data-word'))
     word.ranges.forEach((r, i) => {
       const key = hurufKey(word.surah, word.ayah, word.wordPos, i)
-      const issue = issues?.get(key)
-      const match =
-        status === 'active'
-          ? activeKey === key
-          : status === 'done'
-            ? issue?.status === 'corrected'
-            : issue && issue.status !== 'corrected'
+      const issue = issueFor(issues, word, i)
+      const done = issue && (issue.status === 'corrected' || issue.status === 'practised' || issue.status === 'verified')
+      const match = status === 'active' ? activeKey === key : status === 'done' ? done : issue && !done
       if (!match) return
       const range = document.createRange()
       range.setStart(text, r.start)
@@ -49,7 +56,7 @@ function rangesFor(root, issues, activeKey, status) {
  * Printed 15-line Hafizi page. Words stay joined, as in the mushaf.
  * When `onHuruf` is set, a click on a letter opens the correction for that huruf.
  */
-export default function MushafPage({ page, issues, activeKey, onHuruf, background }) {
+export default function MushafPage({ page, issues, activeKey, onHuruf, background, hint }) {
   const rootRef = useRef(null)
 
   useEffect(() => {
@@ -80,7 +87,7 @@ export default function MushafPage({ page, issues, activeKey, onHuruf, backgroun
       letter: range.letter,
       letterIndex: index,
       key,
-      issue: issues?.get(key),
+      issue: issueFor(issues, word, index),
     })
   }
 
@@ -130,7 +137,7 @@ export default function MushafPage({ page, issues, activeKey, onHuruf, backgroun
         </div>
         <div className="mushaf-foot">منزل</div>
       </div>
-      {onHuruf && <p className="mushaf-hint">Click the huruf on the page to mark a tajweed issue or a note.</p>}
+      {onHuruf && <p className="mushaf-hint">{hint || 'Click the Harf on the page to mark a tajweed or recitation issue.'}</p>}
     </div>
   )
 }

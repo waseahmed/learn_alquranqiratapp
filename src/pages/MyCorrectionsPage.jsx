@@ -7,7 +7,9 @@ import { useStudentSession } from '../contexts/StudentSessionContext'
 import { pageInJuz, paraLabel, surahName } from '../data/mushafPages'
 import { getAyahAudioUrl } from '../services/audioService'
 import { fetchStudentIssues, markStudentIssue } from '../services/studentPortal'
-import { categoryCounts, fetchMushafPage, groupIssuesByDate, hurufKey, ISSUE_TYPES, issueLabel } from '../services/mushaf'
+import { categoryLabel } from '../data/assessmentCatalog'
+import { categoryCounts, issueEntries, issueStatus, statusLabel } from '../services/assessmentIssues'
+import { fetchMushafPage, groupIssuesByDate, hurufKey } from '../services/mushaf'
 import { fetchAyahWordTimings } from '../services/quranComWordTimings'
 
 const QARI = 'mishary'
@@ -38,6 +40,8 @@ export default function MyCorrectionsPage() {
   const [paused, setPaused] = useState(false)
   const [playNote, setPlayNote] = useState('')
   const [activeId, setActiveId] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [surahFilter, setSurahFilter] = useState('')
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
   const audioRef = useRef(null)
@@ -84,7 +88,16 @@ export default function MyCorrectionsPage() {
 
   useEffect(() => () => audioRef.current?.pause(), [])
 
-  const visible = useMemo(() => issues.filter((i) => showDone || i.status !== 'corrected'), [issues, showDone])
+  const visible = useMemo(
+    () =>
+      issues.filter((issue) => {
+        if (!showDone && issueStatus(issue) !== 'pending') return false
+        if (surahFilter && String(issue.surah_no) !== surahFilter) return false
+        if (categoryFilter && !issueEntries(issue).some((entry) => entry.category === categoryFilter)) return false
+        return true
+      }),
+    [issues, showDone, surahFilter, categoryFilter],
+  )
   const dateGroups = useMemo(() => groupIssuesByDate(visible), [visible])
   const selected = dateGroups.find(([day]) => day === openDate)?.[1] || []
   const summary = categoryCounts(selected)
@@ -135,14 +148,20 @@ export default function MyCorrectionsPage() {
   const issueMap = useMemo(() => {
     const map = new Map()
     for (const issue of selected) {
-      if (issue.page_no === pageNo) {
-        const key = hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, issue.letter_index)
-        const prev = map.get(key)
-        if (!prev || (prev.status === 'corrected' && issue.status !== 'corrected')) map.set(key, issue)
-      }
+      if (issue.page_no === pageNo) map.set(issue.id, issue)
     }
     return map
   }, [selected, pageNo])
+
+  const surahOptions = useMemo(
+    () => [...new Set(issues.map((issue) => issue.surah_no).filter((n) => n > 0))].sort((a, b) => a - b),
+    [issues],
+  )
+  const categoryOptions = useMemo(() => {
+    const ids = new Set()
+    for (const issue of issues) for (const entry of issueEntries(issue)) ids.add(entry.category)
+    return [...ids]
+  }, [issues])
 
   const activeKey = activeIssue
     ? hurufKey(activeIssue.surah_no, activeIssue.ayah_no, activeIssue.word_pos, activeIssue.letter_index)
@@ -156,9 +175,19 @@ export default function MyCorrectionsPage() {
   }
 
   async function toggle(issue) {
-    const { data, error: e } = await markStudentIssue(student.id, student.mobile, issue.id, issue.status !== 'corrected')
+    if (issueStatus(issue) === 'verified') return
+    const { data, error: e } = await markStudentIssue(student.id, student.mobile, issue.id, issueStatus(issue) === 'pending')
     if (e) setError(e.message || 'Could not update.')
     else setIssues((prev) => prev.map((i) => (i.id === data.id ? data : i)))
+  }
+
+  function openFromPage(huruf) {
+    if (!huruf?.issue) return
+    setActiveId(huruf.issue.id)
+    setPageNo(huruf.issue.page_no)
+    window.requestAnimationFrame(() => {
+      document.querySelector(`[data-issue-id="${huruf.issue.id}"]`)?.scrollIntoView({ block: 'nearest' })
+    })
   }
 
   function stopPlayback() {
@@ -337,10 +366,35 @@ export default function MyCorrectionsPage() {
 
           {visible.length === 0 ? (
             <p className="live-muted">
-              {issues.length ? 'All corrections are marked corrected. Masha Allah.' : 'Your mentor has not marked any corrections yet.'}
+              {issues.length ? 'No pending corrections match these filters.' : 'Your mentor has not marked any corrections yet.'}
             </p>
           ) : (
             <>
+              <div className="corr-filters">
+                <label>
+                  Category
+                  <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                    <option value="">All categories</option>
+                    {categoryOptions.map((id) => (
+                      <option key={id} value={id}>
+                        {categoryLabel(id)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Surah
+                  <select value={surahFilter} onChange={(e) => setSurahFilter(e.target.value)}>
+                    <option value="">All surahs</option>
+                    {surahOptions.map((n) => (
+                      <option key={n} value={n}>
+                        {surahName(n)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
               <div className="corr-date-tabs">
                 {(canScrollLeft || canScrollRight) && (
                   <button type="button" className="corr-date-arrow" disabled={dateGroups[0]?.[0] === openDate} onClick={() => moveDate(-1)} aria-label="Newer date">
@@ -374,7 +428,14 @@ export default function MyCorrectionsPage() {
               <div className="corr-student-layout">
                 <div className="corr-student-page">
                   {page ? (
-                    <MushafPage page={page} issues={issueMap} activeKey={activeKey} background={background} />
+                    <MushafPage
+                      page={page}
+                      issues={issueMap}
+                      activeKey={activeKey}
+                      background={background}
+                      onHuruf={openFromPage}
+                      hint="Click a highlighted Harf to read the correction."
+                    />
                   ) : (
                     <p className="live-muted">Opening the page…</p>
                   )}
@@ -383,23 +444,27 @@ export default function MyCorrectionsPage() {
                 <aside className="corr-student-detail">
                   <div className="corr-detail-head">
                     <div className="corr-cats corr-cats--detail">
-                      {ISSUE_TYPES.map((type) =>
-                        summary.counts[type.id] ? (
-                          <span key={type.id}>
-                            {type.label} {summary.counts[type.id]}
+                      {Object.entries(summary.counts)
+                        .filter(([, count]) => count)
+                        .map(([id, count]) => (
+                          <span key={id}>
+                            {categoryLabel(id)} {count}
                           </span>
-                        ) : null,
-                      )}
+                        ))}
                       {summary.notes ? <span>Note {summary.notes}</span> : null}
                     </div>
                     <label>
                       <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
-                      Show corrected
+                      Show practised
                     </label>
                   </div>
                   <ol className="corr-numbered">
                     {selected.map((issue, index) => (
-                      <li key={issue.id} className={`${issue.status === 'corrected' ? 'corr-item--done' : ''}${activeId === issue.id ? ' corr-numbered--on' : ''}`}>
+                      <li
+                        key={issue.id}
+                        data-issue-id={issue.id}
+                        className={`${issueStatus(issue) !== 'pending' ? 'corr-item--done' : ''}${activeId === issue.id ? ' corr-numbered--on' : ''}`}
+                      >
                         <span className="corr-num">{index + 1}</span>
                         <button
                           type="button"
@@ -414,7 +479,9 @@ export default function MyCorrectionsPage() {
                           </span>
                           <span>
                             <b>
-                              {surahName(issue.surah_no)} {issue.surah_no}:{issue.ayah_no}
+                              {issue.scope === 'session'
+                                ? 'Session'
+                                : `${surahName(issue.surah_no)} ${issue.surah_no}:${issue.ayah_no}`}
                             </b>
                             <small>
                               {paraLabel(issue.juz_no)} · page {pageInJuz(issue.page_no)}
@@ -423,9 +490,10 @@ export default function MyCorrectionsPage() {
                               {issue.word_text}
                             </span>
                             <span className="corr-tags">
-                              {(issue.issue_types || []).map((t) => (
-                                <em key={t}>{issueLabel(t)}</em>
+                              {issueEntries(issue).map((entry) => (
+                                <em key={`${entry.category}-${entry.subcategory || entry.label}`}>{entry.label}</em>
                               ))}
+                              <em>{statusLabel(issue)}</em>
                             </span>
                             {issue.note && <span className="corr-note">{issue.note}</span>}
                           </span>
@@ -445,9 +513,13 @@ export default function MyCorrectionsPage() {
                           >
                             {clipLabel('word', issue)}
                           </button>
-                          <button type="button" className="btn ghost" onClick={() => toggle(issue)}>
-                            {issue.status === 'corrected' ? 'Reopen' : 'I practised this'}
-                          </button>
+                          {issueStatus(issue) === 'verified' ? (
+                            <span className="corr-status">Verified</span>
+                          ) : (
+                            <button type="button" className="btn ghost" onClick={() => toggle(issue)}>
+                              {issueStatus(issue) === 'practised' ? 'Reopen' : 'I practised this'}
+                            </button>
+                          )}
                         </div>
                       </li>
                     ))}

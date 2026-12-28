@@ -8,7 +8,8 @@ import MushafBackground, { useMushafBackground } from '../../components/Progress
 import MushafPage from '../../components/Progress/MushafPage'
 import { juzPageRange, pageOfJuz, paraLabel, surahName } from '../../data/mushafPages'
 import { todayIso } from '../../services/assessment'
-import { fetchMushafPage, groupIssuesByDate, hurufKey, issueDate, issueLabel } from '../../services/mushaf'
+import { issueStatus, issueSummary, statusLabel } from '../../services/assessmentIssues'
+import { fetchMushafPage, groupIssuesByDate, hurufKey, issueDate } from '../../services/mushaf'
 import {
   adminDeleteIssue,
   adminListIssues,
@@ -87,7 +88,7 @@ export default function AdminCorrectionsPage() {
     const map = new Map()
     for (const issue of issues) {
       if (issue.page_no === mushafPage && issueDate(issue) === sessionDate) {
-        map.set(hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, issue.letter_index), issue)
+        map.set(`${issue.id}`, issue)
       }
     }
     return map
@@ -113,35 +114,35 @@ export default function AdminCorrectionsPage() {
     setHuruf(null)
   }
 
-  async function saveIssue({ types, note }) {
+  async function saveIssue(draft) {
     setSaving(true)
+    const scope = draft.scope || 'harf'
     const { data, error: e } = await adminSaveIssue({
       studentId,
       juz,
       page: mushafPage,
-      surah: huruf.surah,
-      ayah: huruf.ayah,
-      wordPos: huruf.wordPos,
-      letterIndex: huruf.letterIndex,
-      letter: huruf.letter,
-      word: huruf.text,
-      types,
-      note,
+      surah: scope === 'session' ? huruf.surah || page?.surahs?.[0] || 0 : huruf.surah,
+      ayah: scope === 'session' ? 0 : huruf.ayah,
+      wordPos: scope === 'ayah' || scope === 'session' ? 0 : huruf.wordPos,
+      letterIndex: scope === 'harf' ? huruf.letterIndex : -1,
+      letter: huruf.letter || '',
+      word: huruf.text || '',
+      types: draft.types,
+      issues: draft.issues,
+      note: draft.note,
       sessionDate,
+      assessmentType: draft.assessmentType,
+      scope,
+      letterEnd: draft.letterEnd,
+      wordEnd: draft.wordEnd,
+      originalText: huruf.text || '',
     })
     setSaving(false)
     if (e) {
-      setError(e.message || 'Could not save.')
+      setError(e.message || 'Could not save. Run the v31 SQL if the new assessment fields are missing.')
       return
     }
-    setIssues((prev) => [
-      ...prev.filter(
-        (i) =>
-          i.id !== data.id &&
-          !(issueDate(i) === sessionDate && hurufKey(i.surah_no, i.ayah_no, i.word_pos, i.letter_index) === huruf.key),
-      ),
-      data,
-    ])
+    setIssues((prev) => [...prev.filter((i) => i.id !== data.id), data])
     setHuruf(null)
   }
 
@@ -157,11 +158,27 @@ export default function AdminCorrectionsPage() {
     }
   }
 
-  async function toggleStatus(issue) {
-    const next = issue.status === 'corrected' ? 'open' : 'corrected'
-    const { data, error: e } = await adminSetIssueStatus(issue.id, next)
+  async function setStatus(issue, status) {
+    const { data, error: e } = await adminSetIssueStatus(issue.id, status)
     if (e) setError(e.message || 'Could not update.')
     else setIssues((prev) => prev.map((i) => (i.id === data.id ? data : i)))
+  }
+
+  function openIssue(issue) {
+    const word = page?.lines.flatMap((line) => line.words).find(
+      (item) => !item.isEnd && item.surah === issue.surah_no && item.ayah === issue.ayah_no && item.wordPos === issue.word_pos,
+    )
+    setHuruf({
+      surah: issue.surah_no,
+      ayah: issue.ayah_no,
+      wordPos: issue.word_pos,
+      letterIndex: issue.letter_index,
+      letter: issue.letter_text,
+      text: issue.word_text,
+      ranges: word?.ranges || [],
+      key: hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, Math.max(0, issue.letter_index)),
+      issue,
+    })
   }
 
   const student = students.find((s) => s.id === studentId)
@@ -238,7 +255,7 @@ export default function AdminCorrectionsPage() {
       )}
 
       {!studentId || !mushafPage ? (
-        <p className="live-muted">Select a student, para, page, and date. Click any huruf to record a tajweed issue or a note.</p>
+        <p className="live-muted">Select a student, para, page, and date. Click any Harf to record a tajweed or recitation issue.</p>
       ) : loadingPage || !page ? (
         <p className="live-muted">Opening the page…</p>
       ) : (
@@ -252,6 +269,24 @@ export default function AdminCorrectionsPage() {
                 {paraLabel(juz)} · page {pageInPara}
               </small>
             </h3>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() =>
+                setHuruf({
+                  surah: page?.surahs?.[0] || 0,
+                  ayah: 0,
+                  wordPos: 0,
+                  letterIndex: -1,
+                  letter: '',
+                  text: '',
+                  ranges: [],
+                  key: 'session',
+                })
+              }
+            >
+              Mark session issue
+            </button>
             {pageIssues.length === 0 ? (
               <p className="live-muted">No corrections on this page yet.</p>
             ) : (
@@ -264,23 +299,11 @@ export default function AdminCorrectionsPage() {
                 }}
               >
                 {(issue) => (
-                  <li key={issue.id} className={issue.status === 'corrected' ? 'corr-item--done' : ''}>
+                  <li key={issue.id} className={issueStatus(issue) !== 'pending' ? 'corr-item--done' : ''}>
                     <button
                       type="button"
                       className="corr-open"
-                      onClick={() => {
-                        const key = hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, issue.letter_index)
-                        setHuruf({
-                          surah: issue.surah_no,
-                          ayah: issue.ayah_no,
-                          wordPos: issue.word_pos,
-                          letterIndex: issue.letter_index,
-                          letter: issue.letter_text,
-                          text: issue.word_text,
-                          key,
-                          issue,
-                        })
-                      }}
+                      onClick={() => openIssue(issue)}
                     >
                       <span className="corr-letter" dir="rtl" lang="ar">
                         {issue.letter_text}
@@ -290,14 +313,23 @@ export default function AdminCorrectionsPage() {
                           {surahName(issue.surah_no)} {issue.surah_no}:{issue.ayah_no}
                         </b>
                         <small>
-                          {(issue.issue_types || []).map(issueLabel).join(', ') || 'Note'}
+                          {issueSummary(issue)}
                           {issue.note ? ` — ${issue.note}` : ''}
+                          {` · ${statusLabel(issue)}`}
                         </small>
                       </span>
                     </button>
-                    <button type="button" className="btn ghost corr-status" onClick={() => toggleStatus(issue)}>
-                      {issue.status === 'corrected' ? 'Reopen' : 'Corrected'}
-                    </button>
+                    {issueStatus(issue) === 'practised' ? (
+                      <button type="button" className="btn ghost corr-status" onClick={() => setStatus(issue, 'verified')}>
+                        Verify
+                      </button>
+                    ) : issueStatus(issue) === 'verified' ? (
+                      <button type="button" className="btn ghost corr-status" onClick={() => setStatus(issue, 'pending')}>
+                        Reopen
+                      </button>
+                    ) : (
+                      <span className="corr-status">Pending</span>
+                    )}
                   </li>
                 )}
               </CorrectionDateGroups>

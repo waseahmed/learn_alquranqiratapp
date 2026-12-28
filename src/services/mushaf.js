@@ -1,4 +1,6 @@
-import { pageInJuz, juzOfPage } from '../data/mushafPages'
+import { pageInJuz, juzOfPage } from '../data/mushafPages.js'
+import { TAJWEED_CATEGORIES, categoryLabel } from '../data/assessmentCatalog.js'
+import { categoryCounts as countCategories } from './assessmentIssues.js'
 
 // Indo-Pak 15-line Hafizi layout (mushaf 6, 610 pages). The public quran.com host
 // still caps pages at 604, so the CDN host is used for this mushaf.
@@ -6,17 +8,10 @@ const API = 'https://api.qurancdn.com/api/qdc'
 const MUSHAF = 6
 const pageCache = new Map()
 
-export const ISSUE_TYPES = [
-  { id: 'madd', label: 'Madd', urdu: 'مد' },
-  { id: 'ghunnah', label: 'Ghunnah', urdu: 'غنہ' },
-  { id: 'qalqalah', label: 'Qalqalah', urdu: 'قلقلہ' },
-  { id: 'ikhfa', label: 'Ikhfa', urdu: 'اخفاء' },
-  { id: 'waqf', label: 'Waqf-o-Ibtida', urdu: 'وقف و ابتدا' },
-  { id: 'other', label: 'Other tajweed', urdu: 'دیگر' },
-]
+export const ISSUE_TYPES = TAJWEED_CATEGORIES.map(({ id, label, urdu }) => ({ id, label, urdu }))
 
 export function issueLabel(id) {
-  return ISSUE_TYPES.find((t) => t.id === id)?.label || id
+  return categoryLabel(id)
 }
 
 /** Class date for a correction. Older rows fall back to the day they were saved. */
@@ -36,16 +31,7 @@ export function groupIssuesByDate(issues) {
 
 /** One huruf can carry more than one tajweed category. */
 export function categoryCounts(issues) {
-  const counts = Object.fromEntries(ISSUE_TYPES.map((t) => [t.id, 0]))
-  let notes = 0
-  for (const issue of issues || []) {
-    const types = issue.issue_types || []
-    if (!types.length) notes += 1
-    for (const type of types) {
-      if (counts[type] != null) counts[type] += 1
-    }
-  }
-  return { counts, notes }
+  return countCategories(issues)
 }
 
 /** Huruf with their offsets in the original word, so a click on joined text can find the letter. */
@@ -118,6 +104,8 @@ export function issueKey(issue) {
 export function hurufKey(surah, ayah, wordPos, letterIndex) {
   return `${surah}:${ayah}:${wordPos}:${letterIndex}`
 }
+
+export { baseLetter } from './assessmentIssues.js'
 
 async function fetchPageVerses(page) {
   const verses = []
