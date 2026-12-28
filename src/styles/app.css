@@ -10062,11 +10062,61 @@ a.btn.primary {
   margin: 8px 0 14px;
 }
 
+.corr-tab-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+  gap: 16px;
+  align-items: stretch;
+  margin: 0 0 12px;
+}
+
 .corr-date-tabs {
   display: flex;
   align-items: stretch;
   gap: 6px;
-  margin: 0 0 14px;
+  min-width: 0;
+}
+
+.corr-surah-tabs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.corr-surah-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px 10px 0 0;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.corr-surah-tab b {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f8e4e0;
+  color: var(--red);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.corr-surah-tab--on {
+  border-color: var(--green);
+  background: #eef6ea;
+  color: var(--green);
 }
 
 .corr-date-track {
@@ -10145,9 +10195,10 @@ a.btn.primary {
   position: sticky;
   top: 12px;
   min-height: 120px;
-  max-height: calc(100vh - 180px);
+  max-height: calc(100vh - 24px);
   overflow: auto;
-  padding: 14px;
+  padding: 10px;
+  container-type: inline-size;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fff;
@@ -10155,9 +10206,10 @@ a.btn.primary {
 
 .corr-detail-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
+  margin-bottom: 8px;
 }
 
 .corr-detail-head label {
@@ -10176,13 +10228,13 @@ a.btn.primary {
 }
 
 .corr-cats--detail {
-  padding: 0 0 10px;
+  padding: 0;
 }
 
 .corr-numbered {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -10190,24 +10242,83 @@ a.btn.primary {
 
 .corr-numbered li {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 8px;
-  padding: 10px;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 4px 6px;
+  padding: 6px 8px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .corr-num {
   color: var(--green);
+  font-size: 13px;
   font-weight: 800;
-  line-height: 1.6;
+  line-height: 1.8;
+}
+
+.corr-numbered .corr-open {
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.corr-numbered .corr-letter {
+  min-width: 28px;
+  font-family: 'IndoPak Nastaleeq', var(--font-arabic);
+  font-size: 22px;
+  line-height: 1.5;
+}
+
+.corr-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.corr-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.corr-line b {
+  font-size: 13px;
+}
+
+.corr-line small {
+  font-size: 11px;
+}
+
+.corr-numbered .corr-tags {
+  margin-top: 2px;
+}
+
+.corr-numbered .corr-tags em {
+  padding: 1px 7px;
+}
+
+.corr-tags em.corr-tag--status {
+  background: var(--soft);
+  color: var(--muted);
+}
+
+.corr-tags em.corr-tag--practised,
+.corr-tags em.corr-tag--verified {
+  background: #e3f0de;
+  color: var(--green);
+}
+
+.corr-numbered .corr-note {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .corr-word {
-  display: block;
-  margin-top: 2px;
-  font-family: var(--font-arabic);
-  font-size: 22px;
+  margin-left: auto;
+  font-family: 'IndoPak Nastaleeq', var(--font-arabic);
+  font-size: 20px;
+  line-height: 1.5;
 }
 
 .corr-word--spoken {
@@ -10221,12 +10332,41 @@ a.btn.primary {
   grid-column: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 4px;
 }
 
 .corr-play .btn {
-  padding: 6px 10px;
+  padding: 3px 9px;
+  border-radius: 8px;
   font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+@container (min-width: 430px) {
+  .corr-numbered li {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .corr-play {
+    grid-column: 3;
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+
+  .corr-play > :last-child {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+}
+
+@container (min-width: 620px) {
+  .corr-play {
+    display: flex;
+    flex-wrap: nowrap;
+  }
 }
 
 .corr-play--on {
@@ -10500,8 +10640,28 @@ a.btn.primary {
 
 @media (max-width: 900px) {
   .corr-layout,
-  .corr-student-layout {
+  .corr-student-layout,
+  .corr-tab-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .corr-tab-row {
+    gap: 6px;
+  }
+
+  .corr-surah-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .corr-surah-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .corr-surah-tab {
+    flex: 0 0 auto;
+    border-radius: 999px;
   }
 
   .mushaf-tools {
@@ -10790,9 +10950,12 @@ a.btn.primary {
     color: var(--ink);
   }
 
+  .corr-tab-row {
+    margin-bottom: 10px;
+  }
+
   .corr-date-tabs {
     gap: 4px;
-    margin-bottom: 10px;
   }
 
   .corr-date-tab {
@@ -10814,25 +10977,19 @@ a.btn.primary {
   }
 
   .corr-detail-head {
-    flex-direction: column;
-    gap: 0;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin-bottom: 6px;
   }
 
   .corr-detail-head label {
-    min-height: 40px;
-    margin-bottom: 4px;
+    min-height: 36px;
   }
 
   .corr-detail-head input {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     margin: 0;
-  }
-
-  .corr-numbered li {
-    grid-template-columns: 22px minmax(0, 1fr);
-    gap: 6px;
-    padding: 10px 8px;
   }
 
   .corr-letter {
@@ -10840,22 +10997,24 @@ a.btn.primary {
     font-size: 26px;
   }
 
+  .corr-surah-tab {
+    min-height: 38px;
+  }
+
   .corr-play {
     grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
   }
 
   .corr-play .btn {
+    flex: 1 1 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 42px;
-    font-size: 13px;
-  }
-
-  .corr-play > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 12px;
   }
 
   .corr-session-btn,

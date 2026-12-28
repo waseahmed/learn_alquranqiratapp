@@ -28,6 +28,19 @@ function keepInView(el) {
   }
 }
 
+function revealTab(track, tab) {
+  if (!track || !tab) return
+  const left = tab.offsetLeft
+  if (left < track.scrollLeft) track.scrollLeft = left
+  else if (left + tab.offsetWidth > track.scrollLeft + track.clientWidth) {
+    track.scrollLeft = left + tab.offsetWidth - track.clientWidth
+  }
+}
+
+function surahTabKey(issue) {
+  return issue.scope === 'session' || !issue.surah_no ? 'session' : String(issue.surah_no)
+}
+
 function formatDay(iso) {
   if (!iso || iso === 'undated') return 'Undated'
   const [y, m, d] = iso.split('-').map(Number)
@@ -44,6 +57,7 @@ export default function MyCorrectionsPage() {
   const [page, setPage] = useState(null)
   const [showDone, setShowDone] = useState(false)
   const [openDate, setOpenDate] = useState('')
+  const [surahTab, setSurahTab] = useState({ day: '', key: '' })
   const [background, setBackground] = useMushafBackground()
   const [playing, setPlaying] = useState('')
   const [paused, setPaused] = useState(false)
@@ -60,6 +74,7 @@ export default function MyCorrectionsPage() {
   const playGenRef = useRef(0)
   const pausedRef = useRef(false)
   const tabsRef = useRef(null)
+  const surahTabsRef = useRef(null)
 
   useEffect(() => {
     if (!student?.id) {
@@ -98,9 +113,6 @@ export default function MyCorrectionsPage() {
 
   useEffect(() => () => audioRef.current?.pause(), [])
 
-  useEffect(() => {
-    stopPlayback()
-  }, [openDate])
 
   const visible = useMemo(
     () =>
@@ -113,9 +125,27 @@ export default function MyCorrectionsPage() {
     [issues, showDone, surahFilter, categoryFilter],
   )
   const dateGroups = useMemo(() => groupIssuesByDate(visible), [visible])
-  const selected = dateGroups.find(([day]) => day === openDate)?.[1] || []
-  const summary = categoryCounts(selected)
-  const activeIssue = selected.find((issue) => issue.id === activeId) || selected[0] || null
+  const selected = useMemo(() => dateGroups.find(([day]) => day === openDate)?.[1] || [], [dateGroups, openDate])
+  const surahGroups = useMemo(() => {
+    const map = new Map()
+    for (const issue of selected) {
+      const key = surahTabKey(issue)
+      if (!map.has(key)) map.set(key, [])
+      map.get(key).push(issue)
+    }
+    return [...map.entries()].sort(([a], [b]) => (a === 'session') - (b === 'session') || Number(a) - Number(b))
+  }, [selected])
+  const openSurah =
+    (surahTab.day === openDate && surahGroups.some(([key]) => key === surahTab.key) && surahTab.key) ||
+    surahGroups[0]?.[0] ||
+    ''
+  const shown = surahGroups.find(([key]) => key === openSurah)?.[1] || []
+  const summary = categoryCounts(shown)
+  const activeIssue = shown.find((issue) => issue.id === activeId) || shown[0] || null
+
+  useEffect(() => {
+    stopPlayback()
+  }, [openDate, openSurah])
 
   useEffect(() => {
     if (!dateGroups.length) {
@@ -154,15 +184,12 @@ export default function MyCorrectionsPage() {
   }, [dateGroups])
 
   useEffect(() => {
-    const track = tabsRef.current
-    const tab = track?.querySelector(`[data-day="${openDate}"]`)
-    if (!tab) return
-    const left = tab.offsetLeft
-    if (left < track.scrollLeft) track.scrollLeft = left
-    else if (left + tab.offsetWidth > track.scrollLeft + track.clientWidth) {
-      track.scrollLeft = left + tab.offsetWidth - track.clientWidth
-    }
+    revealTab(tabsRef.current, tabsRef.current?.querySelector(`[data-day="${openDate}"]`))
   }, [openDate])
+
+  useEffect(() => {
+    revealTab(surahTabsRef.current, surahTabsRef.current?.querySelector('.corr-surah-tab--on'))
+  }, [openDate, openSurah])
 
   const issueMap = useMemo(() => {
     const map = new Map()
@@ -250,6 +277,7 @@ export default function MyCorrectionsPage() {
 
   function openFromPage(huruf) {
     if (!huruf?.issue) return
+    setSurahTab({ day: openDate, key: surahTabKey(huruf.issue) })
     setActiveId(huruf.issue.id)
     setPageNo(huruf.issue.page_no)
     window.requestAnimationFrame(() => {
@@ -399,7 +427,7 @@ export default function MyCorrectionsPage() {
 
   function clipLabel(kind, issue) {
     const key = `${kind}-${issue.id}`
-    if (playing !== key) return kind === 'ayah' ? 'Play ayah' : 'Play word'
+    if (playing !== key) return kind === 'ayah' ? '▶ Ayah' : '▶ Word'
     if (paused) return 'Resume'
     return 'Pause'
   }
@@ -492,34 +520,51 @@ export default function MyCorrectionsPage() {
             </div>
           ) : (
             <>
-              <div className="corr-date-tabs">
-                {(canScrollLeft || canScrollRight) && (
-                  <button type="button" className="corr-date-arrow" disabled={dateGroups[0]?.[0] === openDate} onClick={() => moveDate(-1)} aria-label="Newer date">
-                    ‹
-                  </button>
-                )}
-                <div className="corr-date-track" ref={tabsRef}>
-                  {dateGroups.map(([day, items]) => (
+              <div className="corr-tab-row">
+                <div className="corr-date-tabs" role="group" aria-label="Dates">
+                  {(canScrollLeft || canScrollRight) && (
+                    <button type="button" className="corr-date-arrow" disabled={dateGroups[0]?.[0] === openDate} onClick={() => moveDate(-1)} aria-label="Newer date">
+                      ‹
+                    </button>
+                  )}
+                  <div className="corr-date-track" ref={tabsRef}>
+                    {dateGroups.map(([day, items]) => (
+                      <button
+                        key={day}
+                        type="button"
+                        data-day={day}
+                        className={`corr-date-tab${openDate === day ? ' corr-date-tab--on' : ''}`}
+                        aria-pressed={openDate === day}
+                        onClick={() => setOpenDate(day)}
+                      >
+                        <span>{formatDay(day)}</span>
+                        <b>
+                          {items.length} {items.length === 1 ? 'mistake' : 'mistakes'}
+                        </b>
+                      </button>
+                    ))}
+                  </div>
+                  {(canScrollLeft || canScrollRight) && (
+                    <button type="button" className="corr-date-arrow" disabled={dateGroups[dateGroups.length - 1]?.[0] === openDate} onClick={() => moveDate(1)} aria-label="Older date">
+                      ›
+                    </button>
+                  )}
+                </div>
+
+                <div className="corr-surah-tabs" role="group" aria-label="Surahs on this date" ref={surahTabsRef}>
+                  {surahGroups.map(([key, items]) => (
                     <button
-                      key={day}
+                      key={key}
                       type="button"
-                      data-day={day}
-                      className={`corr-date-tab${openDate === day ? ' corr-date-tab--on' : ''}`}
-                      aria-pressed={openDate === day}
-                      onClick={() => setOpenDate(day)}
+                      className={`corr-surah-tab${openSurah === key ? ' corr-surah-tab--on' : ''}`}
+                      aria-pressed={openSurah === key}
+                      onClick={() => setSurahTab({ day: openDate, key })}
                     >
-                      <span>{formatDay(day)}</span>
-                      <b>
-                        {items.length} {items.length === 1 ? 'mistake' : 'mistakes'}
-                      </b>
+                      <span>{key === 'session' ? 'Session' : surahName(Number(key))}</span>
+                      <b aria-label={`${items.length} ${items.length === 1 ? 'mistake' : 'mistakes'}`}>{items.length}</b>
                     </button>
                   ))}
                 </div>
-                {(canScrollLeft || canScrollRight) && (
-                  <button type="button" className="corr-date-arrow" disabled={dateGroups[dateGroups.length - 1]?.[0] === openDate} onClick={() => moveDate(1)} aria-label="Older date">
-                    ›
-                  </button>
-                )}
               </div>
 
               <div className="corr-student-layout">
@@ -558,7 +603,7 @@ export default function MyCorrectionsPage() {
                     </label>
                   </div>
                   <ol className="corr-numbered">
-                    {selected.map((issue, index) => (
+                    {shown.map((issue, index) => (
                       <li
                         key={issue.id}
                         data-issue-id={issue.id}
@@ -576,47 +621,53 @@ export default function MyCorrectionsPage() {
                           <span className="corr-letter" dir="rtl" lang="ar">
                             {issue.letter_text}
                           </span>
-                          <span>
-                            <b>
-                              {issue.scope === 'session'
-                                ? 'Session'
-                                : `${surahName(issue.surah_no)} ${issue.surah_no}:${issue.ayah_no}`}
-                            </b>
-                            <small>
-                              {paraLabel(issue.juz_no)} · page {pageInJuz(issue.page_no)}
-                            </small>
-                            <span
-                              className={`corr-word${
-                                playback &&
-                                playback.surah === issue.surah_no &&
-                                playback.ayah === issue.ayah_no &&
-                                playback.wordPos === issue.word_pos
-                                  ? ' corr-word--spoken'
-                                  : ''
-                              }`}
-                              dir="rtl"
-                              lang="ar"
-                            >
-                              {issue.word_text}
+                          <span className="corr-info">
+                            <span className="corr-line">
+                              <b>
+                                {issue.scope === 'session'
+                                  ? 'Session'
+                                  : `${surahName(issue.surah_no)} ${issue.surah_no}:${issue.ayah_no}`}
+                              </b>
+                              <small title={paraLabel(issue.juz_no)}>
+                                Para {issue.juz_no} · page {pageInJuz(issue.page_no)}
+                              </small>
+                              {issue.word_text && (
+                                <span
+                                  className={`corr-word${
+                                    playback &&
+                                    playback.surah === issue.surah_no &&
+                                    playback.ayah === issue.ayah_no &&
+                                    playback.wordPos === issue.word_pos
+                                      ? ' corr-word--spoken'
+                                      : ''
+                                  }`}
+                                  dir="rtl"
+                                  lang="ar"
+                                >
+                                  {issue.word_text}
+                                </span>
+                              )}
                             </span>
                             <span className="corr-tags">
                               {issueEntries(issue).map((entry) => (
                                 <em key={`${entry.category}-${entry.subcategory || entry.label}`}>{entry.label}</em>
                               ))}
-                              <em>{statusLabel(issue)}</em>
+                              <em className={`corr-tag--status corr-tag--${issueStatus(issue)}`}>{statusLabel(issue)}</em>
                             </span>
                             {issue.note && <span className="corr-note">{issue.note}</span>}
                           </span>
                         </button>
                         <div className="corr-play">
                           {activeId === issue.id && issue.scope !== 'session' && (
-                            <button type="button" className="btn ghost corr-jump" onClick={jumpToPage}>
-                              View on page
+                            <button type="button" className="btn ghost corr-jump" aria-label="View on page" title="View on page" onClick={jumpToPage}>
+                              ↑ Page
                             </button>
                           )}
                           <button
                             type="button"
                             className={`btn ghost${playing === `ayah-${issue.id}` ? ' corr-play--on' : ''}`}
+                            aria-label={playing === `ayah-${issue.id}` ? clipLabel('ayah', issue) : 'Play ayah'}
+                            title="Play ayah"
                             onClick={() => toggleClip(`ayah-${issue.id}`, () => playAyah(issue))}
                           >
                             {clipLabel('ayah', issue)}
@@ -624,6 +675,8 @@ export default function MyCorrectionsPage() {
                           <button
                             type="button"
                             className={`btn ghost${playing === `word-${issue.id}` ? ' corr-play--on' : ''}`}
+                            aria-label={playing === `word-${issue.id}` ? clipLabel('word', issue) : 'Play word'}
+                            title="Play word"
                             onClick={() => toggleClip(`word-${issue.id}`, () => playWord(issue))}
                           >
                             {clipLabel('word', issue)}
@@ -631,8 +684,13 @@ export default function MyCorrectionsPage() {
                           {issueStatus(issue) === 'verified' ? (
                             <span className="corr-status">Verified</span>
                           ) : (
-                            <button type="button" className="btn ghost" onClick={() => toggle(issue)}>
-                              {issueStatus(issue) === 'practised' ? 'Reopen' : 'I practised this'}
+                            <button
+                              type="button"
+                              className="btn ghost"
+                              title={issueStatus(issue) === 'practised' ? 'Reopen' : 'I practised this'}
+                              onClick={() => toggle(issue)}
+                            >
+                              {issueStatus(issue) === 'practised' ? 'Reopen' : 'Mark practised'}
                             </button>
                           )}
                         </div>
