@@ -36,7 +36,7 @@ export function useMushafBackground() {
 export default function MushafBackground({ color, onChange }) {
   return (
     <div className="mushaf-bg" role="group" aria-label="Page background">
-      <span>Background</span>
+      <span className="mushaf-bg-label">Background</span>
       {PRESETS.map((preset) => (
         <button
           key={preset.id}
@@ -50,8 +50,8 @@ export default function MushafBackground({ color, onChange }) {
         />
       ))}
       <label className="mushaf-bg-custom">
-        Custom
-        <input type="color" value={color} onChange={(e) => onChange(e.target.value)} />
+        <span className="mushaf-bg-label">Custom</span>
+        <input type="color" value={color} aria-label="Custom" title="Custom" onChange={(e) => onChange(e.target.value)} />
       </label>
     </div>
   )

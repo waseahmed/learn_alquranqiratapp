@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { surahName } from '../../data/mushafPages'
 import { RECITATION_CATEGORIES, TAJWEED_CATEGORIES, findSubcategory } from '../../data/assessmentCatalog'
 import {
@@ -26,7 +26,7 @@ function wordParts(text, letterIndex) {
   return { before: raw.slice(0, range.start), letter: raw.slice(range.start, range.end), after: raw.slice(range.end) }
 }
 
-export default function IssueDialog({ huruf, onClose, onSave, onDelete, saving }) {
+export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLetter, saving, saveError }) {
   const existing = huruf?.issue
   const [tab, setTab] = useState('tajweed')
   const [categoryId, setCategoryId] = useState('')
@@ -34,8 +34,28 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, saving }
   const [entries, setEntries] = useState([])
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
+  const subsRef = useRef(null)
+  const lastWordRef = useRef('')
+  const open = Boolean(huruf)
 
   useEffect(() => {
+    if (!open) return undefined
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (categoryId) subsRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [categoryId])
+
+  useEffect(() => {
+    const wordKey = huruf ? `${huruf.surah}:${huruf.ayah}:${huruf.wordPos}:${existing?.id || ''}` : ''
+    const sameWord = wordKey && wordKey === lastWordRef.current
+    lastWordRef.current = wordKey
+    if (sameWord) return
     const saved = issueEntries(existing)
     setEntries(saved.filter((entry) => entry.subcategory))
     setNote(existing?.note || '')
@@ -95,17 +115,28 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, saving }
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="presentation">
+    <div className="modal-backdrop issue-backdrop" onClick={onClose} role="presentation">
       <div className="modal-card issue-dialog" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="issue-title">
         <div className="issue-dialog-head">
-          <h3 id="issue-title">
-            {sessionOnly ? 'Mark this session' : 'Mark this Harf'}
-            {!sessionOnly && (
-              <span className="issue-hurf" dir="rtl" lang="ar">
-                {huruf.letter}
-              </span>
-            )}
-          </h3>
+          <div className="issue-dialog-title">
+            <h3 id="issue-title">
+              {sessionOnly ? 'Mark this session' : 'Mark this Harf'}
+              {!sessionOnly && (
+                <span className="issue-hurf" dir="rtl" lang="ar">
+                  {huruf.letter}
+                </span>
+              )}
+            </h3>
+            <p className="issue-ref">
+              {huruf.surah && huruf.ayah ? `${surahName(huruf.surah)} ${huruf.surah}:${huruf.ayah}` : 'Session correction'}
+              {!sessionOnly && huruf.letter ? (
+                <>
+                  {' · '}
+                  <bdi dir="rtl" lang="ar">{baseLetter(huruf.letter)}</bdi>
+                </>
+              ) : null}
+            </p>
+          </div>
           {!sessionOnly && (
             <p className="issue-word" dir="rtl" lang="ar">
               <span>{parts.before}</span>
@@ -113,13 +144,28 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, saving }
               <span>{parts.after}</span>
             </p>
           )}
-          <p className="issue-ref">
-            {huruf.surah ? `${surahName(huruf.surah)} ${huruf.surah}:${huruf.ayah}` : 'Session correction'}
-            {!sessionOnly && huruf.letter ? ` · ${baseLetter(huruf.letter)}` : ''}
-          </p>
+          <button type="button" className="issue-close" onClick={onClose} aria-label="Close" disabled={saving}>
+            ×
+          </button>
         </div>
 
         <div className="issue-dialog-body">
+          {!sessionOnly && !existing && onPickLetter && huruf.ranges?.length > 1 && (
+            <div className="issue-letters" dir="rtl" role="group" aria-label="Choose the Harf">
+              {huruf.ranges.map((range, index) => (
+                <button
+                  key={range.start}
+                  type="button"
+                  lang="ar"
+                  className={`issue-letter${index === huruf.letterIndex ? ' issue-letter--on' : ''}`}
+                  aria-pressed={index === huruf.letterIndex}
+                  onClick={() => onPickLetter(index)}
+                >
+                  {range.letter}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="issue-tabs" role="tablist" aria-label="Assessment type">
             <button type="button" role="tab" aria-selected={tab === 'tajweed'} className={tab === 'tajweed' ? 'issue-tab issue-tab--on' : 'issue-tab'} onClick={() => { setTab('tajweed'); setCategoryId('') }}>
               Tajweed Issues
@@ -176,7 +222,7 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, saving }
           </div>
 
           {openCategory && (
-            <div className="issue-subs">
+            <div className="issue-subs" ref={subsRef}>
               {openCategory.subcategories.map((sub) => {
                 const on = entries.some((entry) => entry.subcategory === sub.id)
                 return (
@@ -230,12 +276,13 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, saving }
             <p className="live-muted">This earlier correction used: {existing.issue_types.join(', ')}. Choose the specific issue to update it.</p>
           )}
 
-          {error && (
-            <p className="login-error" role="alert">
-              {error}
-            </p>
-          )}
         </div>
+
+        {(error || saveError) && (
+          <p className="login-error issue-error" role="alert">
+            {error || saveError}
+          </p>
+        )}
 
         <div className="modal-actions">
           {existing && (

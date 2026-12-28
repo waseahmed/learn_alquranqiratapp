@@ -28,6 +28,7 @@ export default function AdminCorrectionsPage() {
   const [saving, setSaving] = useState(false)
   const [loadingPage, setLoadingPage] = useState(false)
   const [error, setError] = useState('')
+  const [saveError, setSaveError] = useState('')
   const [openDate, setOpenDate] = useState('')
   const [background, setBackground] = useMushafBackground()
 
@@ -37,6 +38,14 @@ export default function AdminCorrectionsPage() {
   const sessionDate = params.get('date') || todayIso()
   const mushafPage = juz && pageInPara ? pageOfJuz(juz, pageInPara) : null
   const range = juz ? juzPageRange(juz) : null
+
+  useEffect(() => {
+    const nav = document.querySelector('.admin-corrections .admin-nav')
+    const active = nav?.querySelector('.admin-nav-link--on')
+    if (active && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft = active.offsetLeft - 8
+    }
+  }, [])
 
   useEffect(() => {
     adminProgressOverview().then(({ data, error: e }) => {
@@ -115,6 +124,8 @@ export default function AdminCorrectionsPage() {
   }
 
   async function saveIssue(draft) {
+    if (saving) return
+    setSaveError('')
     setSaving(true)
     const scope = draft.scope || 'harf'
     const { data, error: e } = await adminSaveIssue({
@@ -139,7 +150,7 @@ export default function AdminCorrectionsPage() {
     })
     setSaving(false)
     if (e) {
-      setError(e.message || 'Could not save. Run the v31 SQL if the new assessment fields are missing.')
+      setSaveError(e.message || 'Could not save. Run the v31 SQL if the new assessment fields are missing.')
       return
     }
     setIssues((prev) => [...prev.filter((i) => i.id !== data.id), data])
@@ -151,7 +162,7 @@ export default function AdminCorrectionsPage() {
     setSaving(true)
     const { error: e } = await adminDeleteIssue(huruf.issue.id)
     setSaving(false)
-    if (e) setError(e.message || 'Could not remove.')
+    if (e) setSaveError(e.message || 'Could not remove.')
     else {
       setIssues((prev) => prev.filter((i) => i.id !== huruf.issue.id))
       setHuruf(null)
@@ -179,6 +190,33 @@ export default function AdminCorrectionsPage() {
       key: hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, Math.max(0, issue.letter_index)),
       issue,
     })
+  }
+
+  function pickLetter(index) {
+    setHuruf((prev) => {
+      const range = prev?.ranges?.[index]
+      if (!range) return prev
+      const issue = [...issueMap.values()].find(
+        (item) =>
+          (item.scope || 'harf') === 'harf' &&
+          item.surah_no === prev.surah &&
+          item.ayah_no === prev.ayah &&
+          item.word_pos === prev.wordPos &&
+          item.letter_index === index,
+      )
+      return {
+        ...prev,
+        letter: range.letter,
+        letterIndex: index,
+        key: hurufKey(prev.surah, prev.ayah, prev.wordPos, index),
+        issue,
+      }
+    })
+  }
+
+  function openHuruf(next) {
+    setSaveError('')
+    setHuruf(next)
   }
 
   const student = students.find((s) => s.id === studentId)
@@ -255,12 +293,12 @@ export default function AdminCorrectionsPage() {
       )}
 
       {!studentId || !mushafPage ? (
-        <p className="live-muted">Select a student, para, page, and date. Click any Harf to record a tajweed or recitation issue.</p>
+        <p className="live-muted">Select a student, para, page, and date. Tap any Harf to record a tajweed or recitation issue.</p>
       ) : loadingPage || !page ? (
         <p className="live-muted">Opening the page…</p>
       ) : (
         <div className="corr-layout">
-          <MushafPage page={page} issues={issueMap} activeKey={huruf?.key} onHuruf={setHuruf} background={background} />
+          <MushafPage page={page} issues={issueMap} activeKey={huruf?.key} onHuruf={openHuruf} background={background} />
 
           <aside className="corr-side">
             <h3>
@@ -271,9 +309,9 @@ export default function AdminCorrectionsPage() {
             </h3>
             <button
               type="button"
-              className="btn ghost"
+              className="btn ghost corr-session-btn"
               onClick={() =>
-                setHuruf({
+                openHuruf({
                   surah: page?.surahs?.[0] || 0,
                   ayah: 0,
                   wordPos: 0,
@@ -303,14 +341,17 @@ export default function AdminCorrectionsPage() {
                     <button
                       type="button"
                       className="corr-open"
-                      onClick={() => openIssue(issue)}
+                      onClick={() => {
+                        setSaveError('')
+                        openIssue(issue)
+                      }}
                     >
                       <span className="corr-letter" dir="rtl" lang="ar">
                         {issue.letter_text}
                       </span>
                       <span>
                         <b>
-                          {surahName(issue.surah_no)} {issue.surah_no}:{issue.ayah_no}
+                          {issue.scope === 'session' ? 'Session' : `${surahName(issue.surah_no)} ${issue.surah_no}:${issue.ayah_no}`}
                         </b>
                         <small>
                           {issueSummary(issue)}
@@ -327,9 +368,7 @@ export default function AdminCorrectionsPage() {
                       <button type="button" className="btn ghost corr-status" onClick={() => setStatus(issue, 'pending')}>
                         Reopen
                       </button>
-                    ) : (
-                      <span className="corr-status">Pending</span>
-                    )}
+                    ) : null}
                   </li>
                 )}
               </CorrectionDateGroups>
@@ -341,6 +380,8 @@ export default function AdminCorrectionsPage() {
       <IssueDialog
         huruf={huruf}
         saving={saving}
+        saveError={saveError}
+        onPickLetter={pickLetter}
         onClose={() => setHuruf(null)}
         onSave={saveIssue}
         onDelete={removeIssue}

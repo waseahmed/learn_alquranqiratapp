@@ -9584,6 +9584,26 @@ a.btn.primary {
   cursor: pointer;
 }
 
+.mushaf-word--reciting,
+.mushaf-word--spoken {
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.mushaf-word--reciting {
+  background: rgba(56, 132, 196, 0.16);
+}
+
+.mushaf-word--spoken {
+  background: rgba(56, 132, 196, 0.38);
+  box-shadow: 0 0 0 2px rgba(56, 132, 196, 0.38);
+}
+
+.mushaf-ayah--reciting {
+  background: rgba(56, 132, 196, 0.2);
+  border-color: #2f6fa8;
+}
+
 .mushaf-ayah {
   display: inline-flex;
   align-items: center;
@@ -10189,6 +10209,13 @@ a.btn.primary {
   font-size: 22px;
 }
 
+.corr-word--spoken {
+  width: fit-content;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgba(56, 132, 196, 0.3);
+}
+
 .corr-play {
   grid-column: 2;
   display: flex;
@@ -10216,4 +10243,588 @@ a.btn.primary {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
+}
+
+/* Corrections: mushaf fitting, marking sheet and touch layouts */
+.mushaf-sheet {
+  min-width: 0;
+}
+
+.mushaf-line {
+  font-size: var(--mushaf-fit, clamp(20px, 2.7vw, 28px));
+}
+
+.mushaf-body--measure .mushaf-line {
+  white-space: nowrap;
+  text-align: start;
+  text-align-last: start;
+}
+
+.mushaf-tools,
+.mushaf-hint--top {
+  display: none;
+}
+
+.mushaf-zoom {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.mushaf-sheet--zoomed .mushaf-tools {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.mushaf-sheet--zoomed .mushaf-viewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mushaf-sheet--zoomed .mushaf {
+  width: max(100%, 620px);
+}
+
+.mushaf-sheet--zoomed .mushaf-line {
+  font-size: var(--mushaf-fit, 28px);
+}
+
+.mushaf-word--pick {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.corr-date-track {
+  position: relative;
+}
+
+.corr-session-btn {
+  margin-bottom: 10px;
+}
+
+.corr-open > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.corr-play .corr-jump,
+.corr-now-playing {
+  display: none;
+}
+
+.corr-now-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.corr-now-head b {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.corr-now-head .btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.corr-now-text {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  max-height: 84px;
+  margin: 4px 0 0;
+  padding: 2px;
+  overflow-y: auto;
+  font-family: 'IndoPak Nastaleeq', var(--font-arabic);
+  font-size: 20px;
+  line-height: 2;
+}
+
+.corr-now-text span {
+  padding: 0 3px;
+  white-space: nowrap;
+}
+
+.corr-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.corr-empty p {
+  margin: 0;
+}
+
+.issue-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.issue-dialog-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.issue-dialog-head .issue-word {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.issue-close {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.issue-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.issue-letter {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-family: 'IndoPak Nastaleeq', var(--font-arabic);
+  font-size: 24px;
+  line-height: 1.7;
+  cursor: pointer;
+}
+
+.issue-letter--on {
+  border-color: var(--green);
+  background: #eef6ea;
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.issue-error {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 8px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.issue-dialog .modal-actions {
+  margin-top: 0;
+}
+
+.issue-type {
+  text-align: left;
+}
+
+.tj-head h3 {
+  margin: 0;
+}
+
+.tj-head a {
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tj-card li + li,
+.tj-focus li + li {
+  margin-top: 6px;
+}
+
+.tj-card [lang='ar'] {
+  font-family: 'IndoPak Nastaleeq', var(--font-arabic);
+  font-size: 22px;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .corr-layout,
+  .corr-student-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mushaf-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .mushaf-hint {
+    display: none;
+  }
+
+  .mushaf-hint--top {
+    display: block;
+    margin: 0;
+  }
+
+  .corr-student-detail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .corr-play .corr-jump {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .corr-now-playing {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    z-index: 50;
+    display: block;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    border: 1px solid rgba(56, 132, 196, 0.4);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(20, 35, 26, 0.2);
+  }
+
+  .my-corrections:has(.corr-now-playing) {
+    padding-bottom: 180px;
+  }
+
+  .corr-numbered li {
+    scroll-margin: 16px 0 180px;
+  }
+}
+
+@media (max-width: 700px) {
+  .issue-backdrop {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .issue-dialog {
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .issue-dialog-head {
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+  }
+
+  .issue-dialog h3 {
+    gap: 8px;
+    font-size: 16px;
+  }
+
+  .issue-hurf {
+    font-size: 28px;
+    line-height: 1.4;
+  }
+
+  .issue-dialog-head .issue-word {
+    max-width: 38%;
+    font-size: 24px;
+    line-height: 1.7;
+  }
+
+  .issue-dialog-body {
+    min-height: 0;
+    padding: 12px;
+    overscroll-behavior: contain;
+  }
+
+  .issue-tabs {
+    flex-wrap: nowrap;
+  }
+
+  .issue-tab {
+    flex: 1;
+  }
+
+  .issue-tab,
+  .issue-scope,
+  .issue-hint,
+  .issue-sub,
+  .issue-chip {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+
+  .issue-hint-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .issue-hint-list .issue-hint {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .issue-type {
+    min-height: 48px;
+    padding: 8px;
+    font-size: 13px;
+  }
+
+  .issue-note textarea {
+    font-size: 16px;
+  }
+
+  .issue-error {
+    padding: 8px 12px;
+  }
+
+  .issue-dialog .modal-actions {
+    gap: 8px;
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+  }
+
+  .issue-dialog .modal-actions .btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    margin-right: 0;
+  }
+
+  .tj-head {
+    flex-wrap: wrap;
+  }
+
+  .tj-head a {
+    padding: 8px 0;
+  }
+
+  .tj-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tj-stats > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .tj-focus li {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .main:has(.my-corrections, .admin-corrections) {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .guide.my-corrections,
+  .guide.admin-corrections {
+    padding: 10px 8px 16px;
+    border-radius: 12px;
+  }
+
+  .guide.my-corrections:has(.corr-now-playing) {
+    padding-bottom: 180px;
+  }
+
+  .admin-corrections .admin-nav {
+    position: relative;
+    flex-wrap: nowrap;
+    margin-bottom: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .admin-corrections .admin-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .admin-corrections .admin-nav-link {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .mushaf {
+    padding: 4px 4px 2px;
+  }
+
+  .mushaf-head {
+    padding: 0 6px 2px;
+    font-size: 15px;
+  }
+
+  .mushaf-frame {
+    padding: 3px;
+    border-width: 4px;
+  }
+
+  .mushaf-body {
+    padding: 0 3px 2px;
+  }
+
+  .mushaf-foot {
+    font-size: 13px;
+  }
+
+  .corr-student-top {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .mushaf-bg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    max-width: 100%;
+  }
+
+  .mushaf-bg-label {
+    display: none;
+  }
+
+  .mushaf-bg-swatch,
+  .mushaf-bg-custom input {
+    width: 28px;
+    height: 28px;
+  }
+
+  .mushaf-bg-custom input {
+    border-radius: 50%;
+    overflow: hidden;
+  }
+
+  .corr-toolbar,
+  .corr-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px;
+    margin: 0 0 12px;
+  }
+
+  .corr-toolbar .rp-filter,
+  .corr-filters label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .corr-toolbar .mushaf-bg {
+    grid-column: 1 / -1;
+  }
+
+  .corr-toolbar .rp-filter select,
+  .corr-toolbar .admin-date,
+  .corr-filters select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px;
+    font-size: 16px;
+    color: var(--ink);
+  }
+
+  .corr-date-tabs {
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .corr-date-tab {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .corr-date-arrow {
+    width: 36px;
+    padding: 0;
+  }
+
+  .corr-student-detail,
+  .corr-side {
+    padding: 10px;
+  }
+
+  .corr-detail-head {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .corr-detail-head label {
+    min-height: 40px;
+    margin-bottom: 4px;
+  }
+
+  .corr-detail-head input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+
+  .corr-numbered li {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 6px;
+    padding: 10px 8px;
+  }
+
+  .corr-letter {
+    min-width: 34px;
+    font-size: 26px;
+  }
+
+  .corr-play {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .corr-play .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  .corr-play > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .corr-session-btn,
+  .corr-status.btn {
+    min-height: 42px;
+  }
+
+  .corr-session-btn {
+    width: 100%;
+  }
+
+  .corr-date-head {
+    min-height: 44px;
+  }
 }

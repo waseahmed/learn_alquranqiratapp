@@ -10,13 +10,22 @@ import { fetchStudentIssues, markStudentIssue } from '../services/studentPortal'
 import { categoryLabel } from '../data/assessmentCatalog'
 import { categoryCounts, issueEntries, issueStatus, statusLabel } from '../services/assessmentIssues'
 import { fetchMushafPage, groupIssuesByDate, hurufKey } from '../services/mushaf'
-import { fetchAyahWordTimings } from '../services/quranComWordTimings'
+import { activeWordIndexFromTimings, fetchAyahWordTimings } from '../services/quranComWordTimings'
 
 const QARI = 'mishary'
 const REMOTE_AUDIO = 'https://audio.alquranqiratacademy.com/recitations'
 
 function ayahAudioUrl(surah, ayah) {
   return getAyahAudioUrl(QARI, surah, ayah)
+}
+
+function keepInView(el) {
+  const box = el?.parentElement
+  if (!box) return
+  const top = el.offsetTop
+  if (top < box.scrollTop || top + el.offsetHeight > box.scrollTop + box.clientHeight) {
+    box.scrollTop = Math.max(0, top - 4)
+  }
 }
 
 function formatDay(iso) {
@@ -38,6 +47,7 @@ export default function MyCorrectionsPage() {
   const [background, setBackground] = useMushafBackground()
   const [playing, setPlaying] = useState('')
   const [paused, setPaused] = useState(false)
+  const [spokenPos, setSpokenPos] = useState(null)
   const [playNote, setPlayNote] = useState('')
   const [activeId, setActiveId] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
@@ -87,6 +97,10 @@ export default function MyCorrectionsPage() {
   }, [pageNo])
 
   useEffect(() => () => audioRef.current?.pause(), [])
+
+  useEffect(() => {
+    stopPlayback()
+  }, [openDate])
 
   const visible = useMemo(
     () =>
@@ -142,7 +156,12 @@ export default function MyCorrectionsPage() {
   useEffect(() => {
     const track = tabsRef.current
     const tab = track?.querySelector(`[data-day="${openDate}"]`)
-    tab?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    if (!tab) return
+    const left = tab.offsetLeft
+    if (left < track.scrollLeft) track.scrollLeft = left
+    else if (left + tab.offsetWidth > track.scrollLeft + track.clientWidth) {
+      track.scrollLeft = left + tab.offsetWidth - track.clientWidth
+    }
   }, [openDate])
 
   const issueMap = useMemo(() => {
@@ -167,6 +186,54 @@ export default function MyCorrectionsPage() {
     ? hurufKey(activeIssue.surah_no, activeIssue.ayah_no, activeIssue.word_pos, activeIssue.letter_index)
     : null
 
+  const playingKind = playing.startsWith('ayah-') ? 'ayah' : playing.startsWith('word-') ? 'word' : ''
+  const playingIssue = playingKind ? issues.find((issue) => `${playingKind}-${issue.id}` === playing) || null : null
+
+  useEffect(() => {
+    setSpokenPos(null)
+    if (playingKind !== 'ayah' || !playingIssue) return undefined
+    let cancelled = false
+    let frame = 0
+    fetchAyahWordTimings(QARI, playingIssue.surah_no, playingIssue.ayah_no).then((timings) => {
+      if (cancelled || !timings?.words?.length) return
+      const tick = () => {
+        const audio = audioRef.current
+        if (audio && audio.readyState >= 1) {
+          const index = activeWordIndexFromTimings(audio.currentTime, timings)
+          setSpokenPos(timings.words[index]?.position ?? null)
+        }
+        frame = window.requestAnimationFrame(tick)
+      }
+      tick()
+    })
+    return () => {
+      cancelled = true
+      window.cancelAnimationFrame(frame)
+    }
+  }, [playing, playingKind, playingIssue?.surah_no, playingIssue?.ayah_no])
+
+  const playback = playingIssue
+    ? {
+        kind: playingKind,
+        surah: playingIssue.surah_no,
+        ayah: playingIssue.ayah_no,
+        wordPos: playingKind === 'word' ? playingIssue.word_pos : spokenPos,
+      }
+    : null
+
+  const playbackWords =
+    playback && page
+      ? page.lines
+          .flatMap((line) => line.words)
+          .filter((word) => !word.isEnd && word.surah === playback.surah && word.ayah === playback.ayah)
+          .filter((word) => playback.kind === 'ayah' || word.wordPos === playback.wordPos)
+      : []
+
+  function focusIssue(issue) {
+    setActiveId(issue.id)
+    setPageNo(issue.page_no)
+  }
+
   function moveDate(step) {
     const index = dateGroups.findIndex(([day]) => day === openDate)
     const next = dateGroups[index + step]
@@ -186,7 +253,18 @@ export default function MyCorrectionsPage() {
     setActiveId(huruf.issue.id)
     setPageNo(huruf.issue.page_no)
     window.requestAnimationFrame(() => {
-      document.querySelector(`[data-issue-id="${huruf.issue.id}"]`)?.scrollIntoView({ block: 'nearest' })
+      document.querySelector(`[data-issue-id="${huruf.issue.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    })
+  }
+
+  function jumpToPage() {
+    if (!activeIssue) return
+    window.requestAnimationFrame(() => {
+      const target = [...document.querySelectorAll('.corr-student-page [data-word]')].find((el) => {
+        const word = JSON.parse(el.getAttribute('data-word'))
+        return word.surah === activeIssue.surah_no && word.ayah === activeIssue.ayah_no && word.wordPos === activeIssue.word_pos
+      })
+      ;(target || document.querySelector('.corr-student-page'))?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' })
     })
   }
 
@@ -291,11 +369,13 @@ export default function MyCorrectionsPage() {
   }
 
   function playAyah(issue) {
+    focusIssue(issue)
     playSrc(ayahAudioUrl(issue.surah_no, issue.ayah_no), 0, null, `ayah-${issue.id}`)
   }
 
   async function playWord(issue) {
     const key = `word-${issue.id}`
+    focusIssue(issue)
     stopPlayback()
     const gen = playGenRef.current
     setPlayNote('')
@@ -364,37 +444,54 @@ export default function MyCorrectionsPage() {
             </p>
           )}
 
+          {issues.length > 0 && (
+            <div className="corr-filters">
+              <label>
+                Category
+                <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                  <option value="">All categories</option>
+                  {categoryOptions.map((id) => (
+                    <option key={id} value={id}>
+                      {categoryLabel(id)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Surah
+                <select value={surahFilter} onChange={(e) => setSurahFilter(e.target.value)}>
+                  <option value="">All surahs</option>
+                  {surahOptions.map((n) => (
+                    <option key={n} value={n}>
+                      {surahName(n)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+
           {visible.length === 0 ? (
-            <p className="live-muted">
-              {issues.length ? 'No pending corrections match these filters.' : 'Your mentor has not marked any corrections yet.'}
-            </p>
+            <div className="corr-empty">
+              <p className="live-muted">
+                {issues.length ? 'No pending corrections match these filters.' : 'Your mentor has not marked any corrections yet.'}
+              </p>
+              {issues.length > 0 && (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => {
+                    setCategoryFilter('')
+                    setSurahFilter('')
+                    setShowDone(true)
+                  }}
+                >
+                  Show all corrections
+                </button>
+              )}
+            </div>
           ) : (
             <>
-              <div className="corr-filters">
-                <label>
-                  Category
-                  <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
-                    <option value="">All categories</option>
-                    {categoryOptions.map((id) => (
-                      <option key={id} value={id}>
-                        {categoryLabel(id)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Surah
-                  <select value={surahFilter} onChange={(e) => setSurahFilter(e.target.value)}>
-                    <option value="">All surahs</option>
-                    {surahOptions.map((n) => (
-                      <option key={n} value={n}>
-                        {surahName(n)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
               <div className="corr-date-tabs">
                 {(canScrollLeft || canScrollRight) && (
                   <button type="button" className="corr-date-arrow" disabled={dateGroups[0]?.[0] === openDate} onClick={() => moveDate(-1)} aria-label="Newer date">
@@ -433,8 +530,10 @@ export default function MyCorrectionsPage() {
                       issues={issueMap}
                       activeKey={activeKey}
                       background={background}
+                      playback={playback}
                       onHuruf={openFromPage}
-                      hint="Click a highlighted Harf to read the correction."
+                      issuesOnly
+                      hint="Tap a highlighted word to read the correction."
                     />
                   ) : (
                     <p className="live-muted">Opening the page…</p>
@@ -486,7 +585,18 @@ export default function MyCorrectionsPage() {
                             <small>
                               {paraLabel(issue.juz_no)} · page {pageInJuz(issue.page_no)}
                             </small>
-                            <span className="corr-word" dir="rtl" lang="ar">
+                            <span
+                              className={`corr-word${
+                                playback &&
+                                playback.surah === issue.surah_no &&
+                                playback.ayah === issue.ayah_no &&
+                                playback.wordPos === issue.word_pos
+                                  ? ' corr-word--spoken'
+                                  : ''
+                              }`}
+                              dir="rtl"
+                              lang="ar"
+                            >
                               {issue.word_text}
                             </span>
                             <span className="corr-tags">
@@ -499,6 +609,11 @@ export default function MyCorrectionsPage() {
                           </span>
                         </button>
                         <div className="corr-play">
+                          {activeId === issue.id && issue.scope !== 'session' && (
+                            <button type="button" className="btn ghost corr-jump" onClick={jumpToPage}>
+                              View on page
+                            </button>
+                          )}
                           <button
                             type="button"
                             className={`btn ghost${playing === `ayah-${issue.id}` ? ' corr-play--on' : ''}`}
@@ -526,6 +641,35 @@ export default function MyCorrectionsPage() {
                   </ol>
                 </aside>
               </div>
+
+              {playingIssue && (
+                <div className="corr-now-playing" role="region" aria-label="Now playing">
+                  <div className="corr-now-head">
+                    <b>
+                      {surahName(playingIssue.surah_no)} {playingIssue.surah_no}:{playingIssue.ayah_no}
+                    </b>
+                    <button type="button" className="btn ghost" onClick={paused ? resumePlayback : pausePlayback}>
+                      {paused ? 'Resume' : 'Pause'}
+                    </button>
+                    <button type="button" className="btn ghost" onClick={stopPlayback}>
+                      Stop
+                    </button>
+                  </div>
+                  {playbackWords.length > 0 && (
+                    <p className="corr-now-text" dir="rtl" lang="ar">
+                      {playbackWords.map((word) => (
+                        <span
+                          key={word.wordPos}
+                          ref={word.wordPos === playback.wordPos ? keepInView : undefined}
+                          className={word.wordPos === playback.wordPos ? 'mushaf-word--spoken' : 'mushaf-word--reciting'}
+                        >
+                          {word.text}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              )}
             </>
           )}
         </>
