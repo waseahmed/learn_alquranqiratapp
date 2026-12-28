@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { paraNameAr, surahNameAr, toArabicDigits } from '../../data/mushafPages'
 import { issueCovers } from '../../services/assessmentIssues'
-import { hurufKey, letterIndexAt } from '../../services/mushaf'
+import { BISMILLAH, hurufKey, letterIndexAt } from '../../services/mushaf'
 
 function caretOffset(wordEl, clientX, clientY) {
   let node = null
@@ -43,29 +43,33 @@ function letterUnderPointer(wordEl, ranges, clientX) {
   return best
 }
 
-/** Shrink the mushaf text just enough that every printed line stays on one row. */
+/** Size the mushaf text so the longest printed line fills the page width on one row. */
 function fitLines(root) {
   const body = root.querySelector('.mushaf-body')
   if (!body) return
-  body.style.removeProperty('--mushaf-fit')
-  const lines = [...body.querySelectorAll('.mushaf-line')]
+  const lines = [...body.querySelectorAll('.mushaf-line:not(.mushaf-line--title)')]
   if (!lines.length) return
-  const size = parseFloat(getComputedStyle(lines[0]).fontSize)
+  const base = 24
+  body.style.setProperty('--mushaf-fit', `${base}px`)
   body.classList.add('mushaf-body--measure')
-  let widest = 0
-  let available = Infinity
-  for (const line of lines) {
-    const style = getComputedStyle(line)
-    const inner = line.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-    const range = document.createRange()
+  const style = getComputedStyle(lines[0])
+  const available = lines[0].clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  const range = document.createRange()
+  const widths = lines.map((line) => {
     range.selectNodeContents(line)
-    widest = Math.max(widest, range.getBoundingClientRect().width)
-    available = Math.min(available, inner)
-  }
+    return range.getBoundingClientRect().width
+  })
   body.classList.remove('mushaf-body--measure')
-  if (widest > available && available > 0) {
-    body.style.setProperty('--mushaf-fit', `${Math.floor(((size * available) / widest) * 0.98 * 10) / 10}px`)
+  const widest = Math.max(...widths)
+  if (!widest || available <= 0) {
+    body.style.removeProperty('--mushaf-fit')
+    return
   }
+  const size = Math.floor(((base * available) / widest) * 0.97 * 10) / 10
+  body.style.setProperty('--mushaf-fit', `${size}px`)
+  lines.forEach((line, i) => {
+    line.toggleAttribute('data-short', widths[i] < widest * 0.6)
+  })
 }
 
 function issueFor(issues, word, letterIndex) {
@@ -189,7 +193,10 @@ export default function MushafPage({ page, issues, activeKey, onHuruf, backgroun
   }
 
   return (
-    <div className={`mushaf-sheet${zoomed ? ' mushaf-sheet--zoomed' : ''}`} ref={sheetRef}>
+    <div
+      className={`mushaf-sheet${zoomed ? ' mushaf-sheet--zoomed' : ''}${page.page <= 2 ? ' mushaf-sheet--opening' : ''}`}
+      ref={sheetRef}
+    >
       <div className="mushaf-tools">
         <button type="button" className="btn ghost mushaf-zoom" aria-pressed={zoomed} onClick={() => setZoomed((z) => !z)}>
           {zoomed ? 'Fit page to screen' : 'Zoom in'}
@@ -205,40 +212,50 @@ export default function MushafPage({ page, issues, activeKey, onHuruf, backgroun
           </div>
           <div className="mushaf-frame">
             <div className="mushaf-body">
-              {page.lines.map((line) => (
-                <div key={line.line} className="mushaf-line">
-                  {line.words.map((word, wi) => {
-                    if (word.isEnd) {
+              {page.lines.map((line) =>
+                line.kind === 'title' ? (
+                  <div key={line.line} className="mushaf-line mushaf-line--title">
+                    <span>سُورَةُ {surahNameAr(line.surah)}</span>
+                  </div>
+                ) : line.kind === 'bismillah' && !line.words.length ? (
+                  <div key={line.line} className="mushaf-line mushaf-line--bismillah">
+                    {BISMILLAH}
+                  </div>
+                ) : (
+                  <div key={line.line} className={`mushaf-line${line.kind === 'bismillah' ? ' mushaf-line--bismillah' : ''}`}>
+                    {line.words.map((word, wi) => {
+                      if (word.isEnd) {
+                        return (
+                          <Fragment key={`end-${word.surah}-${word.ayah}-${wi}`}>
+                            {' '}
+                            <span className={`mushaf-ayah${playback?.kind === 'ayah' && inPlayback(word) ? ' mushaf-ayah--reciting' : ''}`}>
+                              {toArabicDigits(word.ayah)}
+                            </span>
+                          </Fragment>
+                        )
+                      }
                       return (
-                        <Fragment key={`end-${word.surah}-${word.ayah}-${wi}`}>
-                          {' '}
-                          <span className={`mushaf-ayah${playback?.kind === 'ayah' && inPlayback(word) ? ' mushaf-ayah--reciting' : ''}`}>
-                            {toArabicDigits(word.ayah)}
-                          </span>
+                        <Fragment key={`${word.surah}-${word.ayah}-${word.wordPos}-${wi}`}>
+                          {wi > 0 ? ' ' : null}
+                        <span
+                          key={`${word.surah}-${word.ayah}-${word.wordPos}-${wi}`}
+                          className={`mushaf-word${onHuruf && (!issuesOnly || word.ranges.some((_, i) => issueFor(issues, word, i))) ? ' mushaf-word--pick' : ''}${playbackClass(word)}`}
+                          data-word={JSON.stringify({
+                            surah: word.surah,
+                            ayah: word.ayah,
+                            wordPos: word.wordPos,
+                            ranges: word.ranges,
+                          })}
+                          onClick={onHuruf ? (e) => clickWord(e, word) : undefined}
+                        >
+                          {word.text}
+                        </span>
                         </Fragment>
                       )
-                    }
-                    return (
-                      <Fragment key={`${word.surah}-${word.ayah}-${word.wordPos}-${wi}`}>
-                        {wi > 0 ? ' ' : null}
-                      <span
-                        key={`${word.surah}-${word.ayah}-${word.wordPos}-${wi}`}
-                        className={`mushaf-word${onHuruf && (!issuesOnly || word.ranges.some((_, i) => issueFor(issues, word, i))) ? ' mushaf-word--pick' : ''}${playbackClass(word)}`}
-                        data-word={JSON.stringify({
-                          surah: word.surah,
-                          ayah: word.ayah,
-                          wordPos: word.wordPos,
-                          ranges: word.ranges,
-                        })}
-                        onClick={onHuruf ? (e) => clickWord(e, word) : undefined}
-                      >
-                        {word.text}
-                      </span>
-                      </Fragment>
-                    )
-                  })}
-                </div>
-              ))}
+                    })}
+                  </div>
+                ),
+              )}
             </div>
           </div>
           <div className="mushaf-foot">منزل</div>

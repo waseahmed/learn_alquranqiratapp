@@ -124,6 +124,28 @@ async function fetchPageVerses(page) {
   return verses
 }
 
+export const BISMILLAH = 'بِسۡمِ اللهِ الر\u0651\u064Eحۡمٰنِ الر\u0651\u064Eحِيۡمِ'
+
+/**
+ * The layout leaves room before each surah for its title and the Bismillah.
+ * Fill those rows, keeping the Quran words themselves unchanged.
+ */
+export function withSurahOpenings(lines) {
+  const out = []
+  for (const line of lines) {
+    const first = line.words[0]
+    if (first && first.ayah === 1 && first.wordPos === 1) {
+      out.push({ line: `${line.line}-title`, kind: 'title', surah: first.surah, words: [] })
+      if (first.surah !== 1 && first.surah !== 9) {
+        out.push({ line: `${line.line}-bismillah`, kind: 'bismillah', surah: first.surah, words: [] })
+      }
+    }
+    const fatiha = first?.surah === 1 && first.ayah === 1
+    out.push(fatiha ? { ...line, kind: 'bismillah' } : line)
+  }
+  return out
+}
+
 /** Verses on one 15-line Indo-Pak Hafizi page, with words split into lines. */
 export async function fetchMushafPage(page) {
   if (pageCache.has(page)) return pageCache.get(page)
@@ -158,9 +180,9 @@ export async function fetchMushafPage(page) {
     juz: juzOfPage(page),
     pageInJuz: pageInJuz(page),
     surahs,
-    lines: [...lines.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([line, words]) => ({ line, words })),
+    lines: withSurahOpenings(
+      [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([line, words]) => ({ line, words })),
+    ),
   }
   pageCache.set(page, pageData)
   return pageData

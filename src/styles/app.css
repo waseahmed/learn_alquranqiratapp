@@ -10137,7 +10137,8 @@ a.btn.primary {
 }
 
 .corr-student-page .mushaf-sheet {
-  max-width: none;
+  max-width: 680px;
+  margin-inline: auto;
 }
 
 .corr-student-detail {
@@ -10252,6 +10253,48 @@ a.btn.primary {
 
 .mushaf-line {
   font-size: var(--mushaf-fit, clamp(20px, 2.7vw, 28px));
+  white-space: nowrap;
+}
+
+.mushaf-sheet--opening:not(.mushaf-sheet--zoomed) .mushaf {
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+.mushaf-sheet--opening .mushaf-line {
+  line-height: 2.05;
+}
+
+.mushaf-line[data-short],
+.mushaf-line--bismillah,
+.mushaf-line--title {
+  text-align: center;
+  text-align-last: center;
+}
+
+.mushaf-line--bismillah {
+  font-weight: 700;
+  -webkit-text-stroke: 0.018em currentColor;
+  paint-order: stroke fill;
+}
+
+.mushaf-line--bismillah .mushaf-word {
+  margin-inline: 0.04em;
+}
+
+.mushaf-line--bismillah .mushaf-ayah {
+  font-weight: 400;
+  -webkit-text-stroke: 0;
+}
+
+.mushaf-line--title {
+  background: rgba(201, 162, 74, 0.14);
+  color: #1a5a70;
+  line-height: 1.8;
+}
+
+.mushaf-line--title span {
+  font-size: 0.8em;
 }
 
 .mushaf-body--measure .mushaf-line {

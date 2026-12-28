@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { letterIndexAt, letterRanges } from '../src/services/mushaf.js'
+import { letterIndexAt, letterRanges, withSurahOpenings } from '../src/services/mushaf.js'
 import {
   baseLetter,
   buildTajweedInsights,
@@ -80,4 +80,13 @@ test('insights and practice focus come only from recorded corrections', () => {
   assert.equal(insights.perAssessed, 1)
   assert.match(insights.focus[0].text, /Thaa/)
   assert.equal(buildTajweedInsights([]).focus.length, 0)
+})
+
+test('each surah opens with its title and Bismillah, except At-Tawbah', () => {
+  const start = (surah) => ({ line: 3, words: [{ surah, ayah: 1, wordPos: 1 }] })
+  const kinds = (surah) => withSurahOpenings([start(surah)]).map((line) => line.kind || 'text')
+  assert.deepEqual(kinds(1), ['title', 'bismillah'])
+  assert.deepEqual(kinds(2), ['title', 'bismillah', 'text'])
+  assert.deepEqual(kinds(9), ['title', 'text'])
+  assert.equal(withSurahOpenings([{ line: 1, words: [{ surah: 2, ayah: 5, wordPos: 1 }] }]).length, 1)
 })
