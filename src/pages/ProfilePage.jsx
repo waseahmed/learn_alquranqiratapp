@@ -3,6 +3,8 @@ import { Link, useOutletContext } from 'react-router-dom'
 import Header from '../components/Layout/Header'
 import { useAuth } from '../contexts/AuthContext'
 import { useProfile } from '../contexts/ProfileContext'
+import { useStudentSession } from '../contexts/StudentSessionContext'
+import { fetchStudentProgress } from '../services/studentPortal'
 import { qaris } from '../data/qaris'
 import { surahs } from '../data/quranData'
 import { DEFAULT_THEME } from '../services/profileService'
@@ -10,6 +12,20 @@ import { DEFAULT_THEME } from '../services/profileService'
 export default function ProfilePage() {
   const { onMenuToggle, menuCollapsed, onNavigate } = useOutletContext()
   const { displayName, avatarUrl, role, user } = useAuth()
+  const { student } = useStudentSession()
+  const phoneStudent = !user && student ? student : null
+  const [mentor, setMentor] = useState('')
+
+  useEffect(() => {
+    if (!phoneStudent?.id) return undefined
+    let cancelled = false
+    fetchStudentProgress(phoneStudent.id, phoneStudent.mobile).then(({ data }) => {
+      if (!cancelled) setMentor(data?.student?.mentor_name || '')
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [phoneStudent?.id, phoneStudent?.mobile])
   const {
     qariOrder,
     theme,
@@ -82,65 +98,108 @@ export default function ProfilePage() {
   }
 
   return (
-    <section className="guide profile-page">
+    <section className={`guide profile-page${phoneStudent ? ' profile-page--student' : ''}`}>
       <Header
         title="My Profile"
         subtitle="Student preferences"
-        onMenuToggle={onMenuToggle}
+        onMenuToggle={phoneStudent ? undefined : onMenuToggle}
         menuCollapsed={menuCollapsed}
       />
 
       {message && <p className="profile-message" role="status">{message}</p>}
 
-      <div className="profile-hero">
-        <div className="avatar-wrap">
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="" className="avatar-img" />
-          ) : (
-            <div className="avatar-fallback" aria-hidden="true">
-              {(displayName || 'S').slice(0, 1).toUpperCase()}
-            </div>
-          )}
-          <label className="btn avatar-upload">
-            Upload photo
-            <input type="file" accept="image/*" hidden onChange={handleAvatar} />
-          </label>
-        </div>
-        <div>
-          <p className="profile-meta">
-            <b>{displayName || 'Student'}</b>
-            <br />
-            {user?.email}
-            <br />
-            Role: {role || 'student'}
-          </p>
-          {(role || 'student') === 'student' ? (
+      {phoneStudent ? (
+        <div className="profile-hero">
+          <div className="avatar-wrap">
+            {phoneStudent.photoUrl ? (
+              <img src={phoneStudent.photoUrl} alt="" className="avatar-img" />
+            ) : (
+              <div className="avatar-fallback" aria-hidden="true">
+                {(phoneStudent.fullName || 'S').slice(0, 1).toUpperCase()}
+              </div>
+            )}
+          </div>
+          <div>
+            <dl className="student-profile-facts">
+              <div>
+                <dt>Name</dt>
+                <dd>{phoneStudent.fullName || 'Student'}</dd>
+              </div>
+              {phoneStudent.mobile && (
+                <div>
+                  <dt>Mobile</dt>
+                  <dd>{phoneStudent.mobile}</dd>
+                </div>
+              )}
+              {mentor && (
+                <div>
+                  <dt>Mentor</dt>
+                  <dd>{mentor}</dd>
+                </div>
+              )}
+              {phoneStudent.isHafiz && (
+                <div>
+                  <dt>Hifz</dt>
+                  <dd>Hafiz</dd>
+                </div>
+              )}
+            </dl>
             <p className="profile-name-locked">
-              Display name is set by your academy and cannot be changed.
+              These details are set by your academy. Your preferences below are saved on this device.
             </p>
-          ) : (
-            <form className="profile-form-inline" onSubmit={handleSaveName}>
-              <label htmlFor="displayName">Display name</label>
-              <input
-                id="displayName"
-                type="text"
-                value={nameDraft}
-                onChange={(e) => setNameDraft(e.target.value)}
-                maxLength={80}
-              />
-              <button type="submit" className="btn primary" disabled={saving}>
-                Save name
-              </button>
-            </form>
-          )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="profile-hero">
+          <div className="avatar-wrap">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="" className="avatar-img" />
+            ) : (
+              <div className="avatar-fallback" aria-hidden="true">
+                {(displayName || 'S').slice(0, 1).toUpperCase()}
+              </div>
+            )}
+            <label className="btn avatar-upload">
+              Upload photo
+              <input type="file" accept="image/*" hidden onChange={handleAvatar} />
+            </label>
+          </div>
+          <div>
+            <p className="profile-meta">
+              <b>{displayName || 'Student'}</b>
+              <br />
+              {user?.email}
+              <br />
+              Role: {role || 'student'}
+            </p>
+            {(role || 'student') === 'student' ? (
+              <p className="profile-name-locked">
+                Display name is set by your academy and cannot be changed.
+              </p>
+            ) : (
+              <form className="profile-form-inline" onSubmit={handleSaveName}>
+                <label htmlFor="displayName">Display name</label>
+                <input
+                  id="displayName"
+                  type="text"
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  maxLength={80}
+                />
+                <button type="submit" className="btn primary" disabled={saving}>
+                  Save name
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="guide-card">
         <div className="rule">1. Qaris to practice (and order)</div>
         <p className="guide-intro">
-          Select qaris and use ↑ ↓ to set playback order. This list is saved to your
-          account.
+          Select qaris and use ↑ ↓ to set playback order. This list is saved{' '}
+          {phoneStudent ? 'on this device.' : 'to your account.'}
         </p>
         <div className="checks">
           {qaris.map((q) => (

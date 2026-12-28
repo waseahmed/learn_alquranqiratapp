@@ -74,6 +74,18 @@ export default function StudentHomePage() {
             →
           </span>
         </Link>
+        <Link to="/profile" className="sh-card">
+          <span className="sh-icon sh-icon--gold" aria-hidden>
+            👤
+          </span>
+          <span className="sh-card-body">
+            <strong>My Profile</strong>
+            <span>See your details and set your qaris, bookmarks and practice preferences.</span>
+          </span>
+          <span className="sh-arrow" aria-hidden>
+            →
+          </span>
+        </Link>
       </div>
     </section>
   )

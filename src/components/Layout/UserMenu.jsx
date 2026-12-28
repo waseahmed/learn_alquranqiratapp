@@ -82,19 +82,17 @@ export default function UserMenu() {
               {role && <div className="user-menu-role">{role}</div>}
             </div>
           </div>
-          {!isStudentOnly && (
-            <button
-              type="button"
-              role="menuitem"
-              className="user-menu-item"
-              onClick={() => {
-                setOpen(false)
-                navigate('/profile')
-              }}
-            >
-              My profile
-            </button>
-          )}
+          <button
+            type="button"
+            role="menuitem"
+            className="user-menu-item"
+            onClick={() => {
+              setOpen(false)
+              navigate('/profile')
+            }}
+          >
+            My profile
+          </button>
           {isStudentOnly && (
             <button
               type="button"

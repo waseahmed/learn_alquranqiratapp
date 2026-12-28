@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react'
 import { useAuth } from './AuthContext'
+import { useStudentSession } from './StudentSessionContext'
+import { readStudentPrefs, writeStudentPrefs } from '../services/studentPrefs'
 import { DEFAULT_SELECTED_QARIS } from '../data/qaris'
 import {
   DEFAULT_THEME,
@@ -24,15 +26,33 @@ import {
 
 const ProfileContext = createContext(null)
 
+function localPreferences(studentId) {
+  const { preferences } = readStudentPrefs(studentId)
+  return {
+    qari_order: Array.isArray(preferences.qari_order) ? preferences.qari_order : [...DEFAULT_SELECTED_QARIS],
+    theme: { ...DEFAULT_THEME, ...preferences.theme },
+    sidebar: { ...DEFAULT_SIDEBAR, ...preferences.sidebar },
+  }
+}
+
 export function ProfileProvider({ children }) {
   const { user, profile, refreshProfile } = useAuth()
-  const [preferences, setPreferences] = useState(null)
-  const [bookmarks, setBookmarks] = useState([])
+  const { student } = useStudentSession()
+  const localId = !user?.id && student?.id ? student.id : null
+  const [preferences, setPreferences] = useState(() => (localId ? localPreferences(localId) : null))
+  const [bookmarks, setBookmarks] = useState(() => (localId ? readStudentPrefs(localId).bookmarks : []))
   const [loadingPrefs, setLoadingPrefs] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
 
   const loadAll = useCallback(async () => {
+    if (localId) {
+      const prefs = localPreferences(localId)
+      setPreferences(prefs)
+      setBookmarks(readStudentPrefs(localId).bookmarks)
+      applyTheme(prefs.theme)
+      return
+    }
     if (!user?.id) {
       setPreferences(null)
       setBookmarks([])
@@ -55,7 +75,7 @@ export function ProfileProvider({ children }) {
     setBookmarks(marks)
     applyTheme(prefs?.theme || DEFAULT_THEME)
     setLoadingPrefs(false)
-  }, [user?.id])
+  }, [user?.id, localId])
 
   useEffect(() => {
     loadAll()
@@ -67,6 +87,18 @@ export function ProfileProvider({ children }) {
 
   const persistPrefs = useCallback(
     async (patch) => {
+      if (localId) {
+        const data = {
+          qari_order: patch.qari_order ?? qariOrder,
+          theme: patch.theme ?? theme,
+          sidebar: patch.sidebar ?? sidebar,
+        }
+        writeStudentPrefs(localId, { preferences: data })
+        setPreferences(data)
+        if (patch.theme) applyTheme(data.theme)
+        setMessage('Saved on this device')
+        return { data }
+      }
       if (!user?.id) return { error: new Error('Not signed in') }
       setSaving(true)
       setMessage('')
@@ -86,7 +118,7 @@ export function ProfileProvider({ children }) {
       setMessage('Saved')
       return { data }
     },
-    [user?.id, qariOrder, theme, sidebar],
+    [user?.id, localId, qariOrder, theme, sidebar],
   )
 
   const setQariOrder = useCallback(
@@ -145,8 +177,30 @@ export function ProfileProvider({ children }) {
     [user?.id, refreshProfile],
   )
 
+  const setLocalBookmarks = useCallback(
+    (next) => {
+      writeStudentPrefs(localId, { bookmarks: next })
+      setBookmarks(next)
+    },
+    [localId],
+  )
+
+  const toggleLocalBookmark = useCallback(
+    (kind, surah, ayah = null) => {
+      const id = `${kind}-${surah}-${ayah ?? ''}`
+      const exists = bookmarks.some((b) => b.id === id)
+      setLocalBookmarks(
+        exists
+          ? bookmarks.filter((b) => b.id !== id)
+          : [{ id, kind, surah, ayah, note: null, created_at: new Date().toISOString() }, ...bookmarks],
+      )
+    },
+    [bookmarks, setLocalBookmarks],
+  )
+
   const toggleAyahBookmark = useCallback(
     async (surah, ayah) => {
+      if (localId) return toggleLocalBookmark('ayah', Number(surah), Number(ayah))
       if (!user?.id) return
       const existing = bookmarks.find(
         (b) => b.kind === 'ayah' && b.surah === Number(surah) && b.ayah === Number(ayah),
@@ -163,11 +217,12 @@ export function ProfileProvider({ children }) {
       })
       if (!error && data) setBookmarks((prev) => [data, ...prev])
     },
-    [user?.id, bookmarks],
+    [user?.id, bookmarks, localId, toggleLocalBookmark],
   )
 
   const toggleSurahBookmark = useCallback(
     async (surah) => {
+      if (localId) return toggleLocalBookmark('surah', Number(surah))
       if (!user?.id) return
       const existing = bookmarks.find(
         (b) => b.kind === 'surah' && b.surah === Number(surah),
@@ -183,16 +238,17 @@ export function ProfileProvider({ children }) {
       })
       if (!error && data) setBookmarks((prev) => [data, ...prev])
     },
-    [user?.id, bookmarks],
+    [user?.id, bookmarks, localId, toggleLocalBookmark],
   )
 
   const deleteBookmark = useCallback(
     async (bookmarkId) => {
+      if (localId) return setLocalBookmarks(bookmarks.filter((b) => b.id !== bookmarkId))
       if (!user?.id) return
       await removeBookmark(user.id, bookmarkId)
       setBookmarks((prev) => prev.filter((b) => b.id !== bookmarkId))
     },
-    [user?.id],
+    [user?.id, localId, bookmarks, setLocalBookmarks],
   )
 
   const isAyahBookmarked = useCallback(

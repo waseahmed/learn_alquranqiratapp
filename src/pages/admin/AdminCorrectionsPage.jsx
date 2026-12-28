@@ -6,7 +6,7 @@ import CorrectionDateGroups from '../../components/Progress/CorrectionDateGroups
 import IssueDialog from '../../components/Progress/IssueDialog'
 import MushafBackground, { useMushafBackground } from '../../components/Progress/MushafBackground'
 import MushafPage from '../../components/Progress/MushafPage'
-import { juzPageRange, pageOfJuz, paraLabel, surahName } from '../../data/mushafPages'
+import { MUSHAF_PAGES, juzOfPage, juzPageRange, pageInJuz, pageOfJuz, paraLabel, surahName } from '../../data/mushafPages'
 import { todayIso } from '../../services/assessment'
 import { issueStatus, issueSummary, statusLabel } from '../../services/assessmentIssues'
 import { fetchMushafPage, groupIssuesByDate, hurufKey, issueDate } from '../../services/mushaf'
@@ -38,14 +38,6 @@ export default function AdminCorrectionsPage() {
   const sessionDate = params.get('date') || todayIso()
   const mushafPage = juz && pageInPara ? pageOfJuz(juz, pageInPara) : null
   const range = juz ? juzPageRange(juz) : null
-
-  useEffect(() => {
-    const nav = document.querySelector('.admin-corrections .admin-nav')
-    const active = nav?.querySelector('.admin-nav-link--on')
-    if (active && nav.scrollWidth > nav.clientWidth) {
-      nav.scrollLeft = active.offsetLeft - 8
-    }
-  }, [])
 
   useEffect(() => {
     adminProgressOverview().then(({ data, error: e }) => {
@@ -121,6 +113,12 @@ export default function AdminCorrectionsPage() {
     })
     setParams(q, { replace: true })
     setHuruf(null)
+  }
+
+  function turnPage(step) {
+    const next = mushafPage + step
+    if (!mushafPage || next < 1 || next > MUSHAF_PAGES) return
+    update({ para: juzOfPage(next), page: pageInJuz(next) })
   }
 
   async function saveIssue(draft) {
@@ -290,6 +288,20 @@ export default function AdminCorrectionsPage() {
         <p className="login-error" role="alert">
           {error}
         </p>
+      )}
+
+      {studentId && mushafPage && (
+        <div className="corr-pager" role="group" aria-label="Turn mushaf page">
+          <button type="button" className="btn ghost" disabled={mushafPage <= 1} onClick={() => turnPage(-1)}>
+            ‹ Previous page
+          </button>
+          <span aria-live="polite">
+            Para {juz} · Page {pageInPara} of {range?.count}
+          </span>
+          <button type="button" className="btn ghost" disabled={mushafPage >= MUSHAF_PAGES} onClick={() => turnPage(1)}>
+            Next page ›
+          </button>
+        </div>
       )}
 
       {!studentId || !mushafPage ? (

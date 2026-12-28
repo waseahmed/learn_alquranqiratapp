@@ -11030,3 +11030,203 @@ a.btn.primary {
     min-height: 44px;
   }
 }
+
+/* Admin full screen, page turning and student navigation */
+.admin-shell--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.admin-shell-main > .guide {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.main:has(.admin-shell) {
+  padding: 10px 12px 24px;
+}
+
+.admin-shell-main > .guide > .top {
+  margin-bottom: 10px;
+}
+
+.admin-view-toggle {
+  margin-left: auto;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+}
+
+.admin-shell--full .corr-layout {
+  grid-template-columns: minmax(0, 760px) minmax(300px, 1fr);
+}
+
+.admin-shell--full .corr-layout .mushaf-sheet {
+  max-width: 760px;
+}
+
+.corr-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  max-width: min(640px, calc(100% - 296px));
+}
+
+.admin-shell--full .corr-pager {
+  max-width: min(760px, calc(100% - 316px));
+}
+
+.corr-pager span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.corr-pager .btn {
+  white-space: nowrap;
+}
+
+.corr-pager .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.student-nav {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 10px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.my-progress > .top:has(+ .student-nav) {
+  margin-bottom: 0;
+}
+
+.student-nav-link {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.student-nav-link--on {
+  background: #fff;
+  color: var(--green);
+  box-shadow: 0 1px 3px rgba(20, 35, 26, 0.12);
+}
+
+.student-nav-short {
+  display: none;
+}
+
+.profile-page--student {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.profile-page--student .profile-hero {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.student-profile-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 8px;
+}
+
+.student-profile-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.student-profile-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+@media (max-width: 1000px) {
+  .admin-view-toggle {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-shell--full .corr-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .corr-pager,
+  .admin-shell--full .corr-pager {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .main:has(.admin-shell) {
+    padding: 8px 8px 20px;
+  }
+
+  .admin-shell-main .admin-nav {
+    position: relative;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .admin-shell-main .admin-nav-link {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .corr-pager .btn {
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .corr-pager span {
+    font-size: 11px;
+  }
+
+  .student-nav {
+    gap: 2px;
+    margin: 6px 0 8px;
+    padding: 3px;
+  }
+
+  .student-nav-link {
+    padding: 9px 4px;
+    font-size: 12px;
+  }
+
+  .student-nav-long {
+    display: none;
+  }
+
+  .student-nav-short {
+    display: inline;
+  }
+}

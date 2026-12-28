@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar'
+import { useAuth } from '../../contexts/AuthContext'
+import { useStudentSession } from '../../contexts/StudentSessionContext'
 import { juzList } from '../../data/juz'
 import {
   loadLastPosition,
@@ -11,7 +13,10 @@ import {
 export default function AppLayout() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { user } = useAuth()
+  const { student } = useStudentSession()
   const isShadowPractice =
+    (location.pathname === '/profile' && !user && Boolean(student)) ||
     /^\/practice\/shadow(\/|$)/.test(location.pathname) ||
     location.pathname === '/home' ||
     location.pathname === '/my-progress' ||

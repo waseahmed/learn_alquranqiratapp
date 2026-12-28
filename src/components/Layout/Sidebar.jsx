@@ -341,6 +341,20 @@ export default function Sidebar({
               >
                 My progress
               </NavLink>
+              <NavLink
+                to="/my-corrections"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                My corrections
+              </NavLink>
+              <NavLink
+                to="/profile"
+                className={({ isActive }) => `item nav-item ${isActive ? 'active' : ''}`}
+                onClick={onCloseMobile}
+              >
+                My profile
+              </NavLink>
             </>
           )}
           <NavLink
