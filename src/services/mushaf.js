@@ -52,6 +52,27 @@ export function cleanIndopak(text) {
   return String(text || '').replace(/[\u200B-\u200F\uFEFF]/g, '')
 }
 
+const MADD_MARKS = new Set(['\u0653', '\u06E4'])
+
+function maddMarks(text) {
+  return [...String(text || '')].filter((ch) => MADD_MARKS.has(ch))
+}
+
+/**
+ * text_indopak writes some madd signs as U+0653. This Indo-Pak font draws that
+ * mark as a short stroke beside the letter. The matching font text uses U+06E4
+ * for those same madds, which draws the curved madd used in the printed mushaf.
+ * Maddah before hamza stays U+0653 in both texts, so those words are left alone.
+ */
+export function alignMaddMarks(text, fontText) {
+  const source = String(text || '')
+  const wanted = maddMarks(fontText)
+  const current = maddMarks(source)
+  if (!wanted.length || wanted.length !== current.length) return source
+  let i = 0
+  return [...source].map((ch) => (MADD_MARKS.has(ch) ? wanted[i++] : ch)).join('')
+}
+
 function isHurf(g) {
   if (!g || !g.trim() || g === '\u0640') return false
   // Drop zero-width and private-use marks that Indo-Pak text sometimes carries.
@@ -75,7 +96,7 @@ async function fetchPageVerses(page) {
   while (next) {
     const url =
       `${API}/verses/by_page/${page}?mushaf=${MUSHAF}&words=true` +
-      `&word_fields=text_indopak,char_type_name,line_number` +
+      `&word_fields=text_indopak,text_indopak_nastaleeq,char_type_name,line_number` +
       `&fields=juz_number,page_number&per_page=50&page=${next}`
     const res = await fetch(url)
     if (!res.ok) throw new Error('Could not load this mushaf page. Check the internet connection.')
@@ -100,7 +121,9 @@ export async function fetchMushafPage(page) {
       const lineNo = word.line_number || 1
       if (!lines.has(lineNo)) lines.set(lineNo, [])
       const isEnd = word.char_type_name === 'end'
-      const text = cleanIndopak(word.text_indopak || word.text || '')
+      const text = cleanIndopak(
+        alignMaddMarks(word.text_indopak || word.text || '', word.text_indopak_nastaleeq),
+      )
       lines.get(lineNo).push({
         surah,
         ayah,
