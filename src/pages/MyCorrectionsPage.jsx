@@ -35,9 +35,17 @@ export default function MyCorrectionsPage() {
   const [openDate, setOpenDate] = useState('')
   const [background, setBackground] = useMushafBackground()
   const [playing, setPlaying] = useState('')
+  const [paused, setPaused] = useState(false)
   const [playNote, setPlayNote] = useState('')
+  const [activeId, setActiveId] = useState('')
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
   const audioRef = useRef(null)
   const stopAtRef = useRef(null)
+  const clipStartRef = useRef(0)
+  const playGenRef = useRef(0)
+  const pausedRef = useRef(false)
+  const tabsRef = useRef(null)
 
   useEffect(() => {
     if (!student?.id) {
@@ -77,14 +85,56 @@ export default function MyCorrectionsPage() {
   useEffect(() => () => audioRef.current?.pause(), [])
 
   const visible = useMemo(() => issues.filter((i) => showDone || i.status !== 'corrected'), [issues, showDone])
-  const openCount = issues.filter((i) => i.status !== 'corrected').length
   const dateGroups = useMemo(() => groupIssuesByDate(visible), [visible])
   const selected = dateGroups.find(([day]) => day === openDate)?.[1] || []
   const summary = categoryCounts(selected)
+  const activeIssue = selected.find((issue) => issue.id === activeId) || selected[0] || null
+
+  useEffect(() => {
+    if (!dateGroups.length) {
+      setOpenDate('')
+      return
+    }
+    if (!dateGroups.some(([day]) => day === openDate)) setOpenDate(dateGroups[0][0])
+  }, [dateGroups, openDate])
+
+  useEffect(() => {
+    if (!activeIssue) {
+      setPageNo(null)
+      return
+    }
+    setActiveId(activeIssue.id)
+    setPageNo(activeIssue.page_no)
+  }, [openDate, activeIssue?.id, activeIssue?.page_no])
+
+  useEffect(() => {
+    const track = tabsRef.current
+    if (!track) return undefined
+    const update = () => {
+      setCanScrollLeft(track.scrollLeft > 4)
+      setCanScrollRight(track.scrollLeft + track.clientWidth < track.scrollWidth - 4)
+    }
+    update()
+    track.addEventListener('scroll', update)
+    window.addEventListener('resize', update)
+    const observer = new ResizeObserver(update)
+    observer.observe(track)
+    return () => {
+      track.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      observer.disconnect()
+    }
+  }, [dateGroups])
+
+  useEffect(() => {
+    const track = tabsRef.current
+    const tab = track?.querySelector(`[data-day="${openDate}"]`)
+    tab?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  }, [openDate])
 
   const issueMap = useMemo(() => {
     const map = new Map()
-    for (const issue of issues) {
+    for (const issue of selected) {
       if (issue.page_no === pageNo) {
         const key = hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, issue.letter_index)
         const prev = map.get(key)
@@ -92,7 +142,18 @@ export default function MyCorrectionsPage() {
       }
     }
     return map
-  }, [issues, pageNo])
+  }, [selected, pageNo])
+
+  const activeKey = activeIssue
+    ? hurufKey(activeIssue.surah_no, activeIssue.ayah_no, activeIssue.word_pos, activeIssue.letter_index)
+    : null
+
+  function moveDate(step) {
+    const index = dateGroups.findIndex(([day]) => day === openDate)
+    const next = dateGroups[index + step]
+    if (next) setOpenDate(next[0])
+    tabsRef.current?.scrollBy({ left: step * 180, behavior: 'smooth' })
+  }
 
   async function toggle(issue) {
     const { data, error: e } = await markStudentIssue(student.id, student.mobile, issue.id, issue.status !== 'corrected')
@@ -102,16 +163,51 @@ export default function MyCorrectionsPage() {
 
   function stopPlayback() {
     const audio = audioRef.current
-    if (!audio) return
-    audio.pause()
+    playGenRef.current += 1
+    pausedRef.current = false
+    if (audio) audio.pause()
     stopAtRef.current = null
+    clipStartRef.current = 0
     setPlaying('')
+    setPaused(false)
+  }
+
+  function pausePlayback() {
+    const audio = audioRef.current
+    if (!audio || !playing) return
+    pausedRef.current = true
+    audio.pause()
+    setPaused(true)
+  }
+
+  async function resumePlayback() {
+    const audio = audioRef.current
+    if (!audio || !playing) return
+    pausedRef.current = false
+    setPaused(false)
+    try {
+      await audio.play()
+    } catch {
+      pausedRef.current = true
+      setPaused(true)
+      setPlayNote('Could not play this recitation. Check the internet connection.')
+    }
+  }
+
+  function toggleClip(key, start) {
+    if (playing === key) {
+      if (paused) resumePlayback()
+      else pausePlayback()
+      return
+    }
+    start()
   }
 
   async function playSrc(url, startSec, endSec, key) {
     const audio = audioRef.current
     if (!audio) return
     stopPlayback()
+    const gen = playGenRef.current
     setPlayNote('')
     setPlaying(key)
     const load = (src) => new Promise((resolve, reject) => {
@@ -120,27 +216,47 @@ export default function MyCorrectionsPage() {
       audio.addEventListener('loadedmetadata', resolve, { once: true })
       audio.addEventListener('error', () => reject(new Error('audio')), { once: true })
     })
-    const start = () => {
-      audio.currentTime = startSec || 0
+    const start = async () => {
+      const from = startSec || 0
+      clipStartRef.current = from
+      stopAtRef.current = null
+      if (Math.abs(audio.currentTime - from) > 0.05) {
+        await new Promise((resolve) => {
+          const done = () => resolve()
+          audio.addEventListener('seeked', done, { once: true })
+          audio.currentTime = from
+          window.setTimeout(done, 400)
+        })
+      }
+      if (gen !== playGenRef.current) return
       stopAtRef.current = endSec ?? null
-      return audio.play()
+      await audio.play()
+      if (gen !== playGenRef.current) return
+      if (pausedRef.current) audio.pause()
+    }
+    const fail = () => {
+      if (gen !== playGenRef.current) return
+      setPlaying('')
+      setPaused(false)
+      setPlayNote('Could not play this recitation. Check the internet connection.')
     }
     try {
       await load(url)
+      if (gen !== playGenRef.current) return
       await start()
     } catch {
+      if (gen !== playGenRef.current) return
       const remote = url.startsWith('http') ? '' : url.replace(/^.*\/recitations/, REMOTE_AUDIO)
       if (!remote || remote === url) {
-        setPlaying('')
-        setPlayNote('Could not play this recitation. Check the internet connection.')
+        fail()
         return
       }
       try {
         await load(remote)
+        if (gen !== playGenRef.current) return
         await start()
       } catch {
-        setPlaying('')
-        setPlayNote('Could not play this recitation. Check the internet connection.')
+        fail()
       }
     }
   }
@@ -150,21 +266,33 @@ export default function MyCorrectionsPage() {
   }
 
   async function playWord(issue) {
+    const key = `word-${issue.id}`
+    stopPlayback()
+    const gen = playGenRef.current
     setPlayNote('')
     const timings = await fetchAyahWordTimings(QARI, issue.surah_no, issue.ayah_no)
+    if (gen !== playGenRef.current) return
     const word = timings?.words?.find((w) => w.position === issue.word_pos)
     if (!word) {
       setPlayNote('Word timing is not available, so the full ayah is playing.')
       playAyah(issue)
       return
     }
-    playSrc(ayahAudioUrl(issue.surah_no, issue.ayah_no), word.startMs / 1000, word.endMs / 1000, `word-${issue.id}`)
+    playSrc(ayahAudioUrl(issue.surah_no, issue.ayah_no), word.startMs / 1000, word.endMs / 1000, key)
   }
 
   function onTimeUpdate() {
     const audio = audioRef.current
-    if (!audio || stopAtRef.current == null) return
+    if (!audio || audio.paused || stopAtRef.current == null) return
+    if (audio.currentTime + 0.02 < clipStartRef.current) return
     if (audio.currentTime >= stopAtRef.current) stopPlayback()
+  }
+
+  function clipLabel(kind, issue) {
+    const key = `${kind}-${issue.id}`
+    if (playing !== key) return kind === 'ayah' ? 'Play ayah' : 'Play word'
+    if (paused) return 'Resume'
+    return 'Pause'
   }
 
   return (
@@ -178,7 +306,18 @@ export default function MyCorrectionsPage() {
         <MushafBackground color={background} onChange={setBackground} />
       </div>
 
-      <audio ref={audioRef} preload="auto" onTimeUpdate={onTimeUpdate} onEnded={() => setPlaying('')} />
+      <audio
+        ref={audioRef}
+        preload="auto"
+        onTimeUpdate={onTimeUpdate}
+        onEnded={() => {
+          stopAtRef.current = null
+          clipStartRef.current = 0
+          pausedRef.current = false
+          setPlaying('')
+          setPaused(false)
+        }}
+      />
 
       {!student ? (
         <p className="live-muted">Corrections are shown for students who sign in with their mobile number.</p>
@@ -190,14 +329,6 @@ export default function MyCorrectionsPage() {
         </p>
       ) : (
         <>
-          <div className="corr-student-bar">
-            <strong>{openCount} to practise</strong>
-            <label>
-              <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
-              Show corrected
-            </label>
-          </div>
-
           {playNote && (
             <p className="live-muted" role="status">
               {playNote}
@@ -209,28 +340,48 @@ export default function MyCorrectionsPage() {
               {issues.length ? 'All corrections are marked corrected. Masha Allah.' : 'Your mentor has not marked any corrections yet.'}
             </p>
           ) : (
-            <div className="corr-student-layout">
-              <aside className="corr-date-rail">
-                {dateGroups.map(([day, items]) => (
-                  <button
-                    key={day}
-                    type="button"
-                    className={`corr-date-pick${openDate === day ? ' corr-date-pick--on' : ''}`}
-                    onClick={() => setOpenDate(day)}
-                  >
-                    <span>{formatDay(day)}</span>
-                    <b>
-                      {items.length} {items.length === 1 ? 'mistake' : 'mistakes'}
-                    </b>
+            <>
+              <div className="corr-date-tabs">
+                {(canScrollLeft || canScrollRight) && (
+                  <button type="button" className="corr-date-arrow" disabled={dateGroups[0]?.[0] === openDate} onClick={() => moveDate(-1)} aria-label="Newer date">
+                    ‹
                   </button>
-                ))}
-              </aside>
+                )}
+                <div className="corr-date-track" ref={tabsRef}>
+                  {dateGroups.map(([day, items]) => (
+                    <button
+                      key={day}
+                      type="button"
+                      data-day={day}
+                      className={`corr-date-tab${openDate === day ? ' corr-date-tab--on' : ''}`}
+                      aria-pressed={openDate === day}
+                      onClick={() => setOpenDate(day)}
+                    >
+                      <span>{formatDay(day)}</span>
+                      <b>
+                        {items.length} {items.length === 1 ? 'mistake' : 'mistakes'}
+                      </b>
+                    </button>
+                  ))}
+                </div>
+                {(canScrollLeft || canScrollRight) && (
+                  <button type="button" className="corr-date-arrow" disabled={dateGroups[dateGroups.length - 1]?.[0] === openDate} onClick={() => moveDate(1)} aria-label="Older date">
+                    ›
+                  </button>
+                )}
+              </div>
 
-              <div className="corr-student-detail">
-                {!openDate ? (
-                  <p className="live-muted">Select a date to see the mistakes.</p>
-                ) : (
-                  <>
+              <div className="corr-student-layout">
+                <div className="corr-student-page">
+                  {page ? (
+                    <MushafPage page={page} issues={issueMap} activeKey={activeKey} background={background} />
+                  ) : (
+                    <p className="live-muted">Opening the page…</p>
+                  )}
+                </div>
+
+                <aside className="corr-student-detail">
+                  <div className="corr-detail-head">
                     <div className="corr-cats corr-cats--detail">
                       {ISSUE_TYPES.map((type) =>
                         summary.counts[type.id] ? (
@@ -241,62 +392,69 @@ export default function MyCorrectionsPage() {
                       )}
                       {summary.notes ? <span>Note {summary.notes}</span> : null}
                     </div>
-                    <ol className="corr-numbered">
-                      {selected.map((issue, index) => (
-                        <li key={issue.id} className={issue.status === 'corrected' ? 'corr-item--done' : ''}>
-                          <span className="corr-num">{index + 1}</span>
-                          <button type="button" className="corr-open" onClick={() => setPageNo(issue.page_no)}>
-                            <span className="corr-letter" dir="rtl" lang="ar">
-                              {issue.letter_text}
+                    <label>
+                      <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
+                      Show corrected
+                    </label>
+                  </div>
+                  <ol className="corr-numbered">
+                    {selected.map((issue, index) => (
+                      <li key={issue.id} className={`${issue.status === 'corrected' ? 'corr-item--done' : ''}${activeId === issue.id ? ' corr-numbered--on' : ''}`}>
+                        <span className="corr-num">{index + 1}</span>
+                        <button
+                          type="button"
+                          className="corr-open"
+                          onClick={() => {
+                            setActiveId(issue.id)
+                            setPageNo(issue.page_no)
+                          }}
+                        >
+                          <span className="corr-letter" dir="rtl" lang="ar">
+                            {issue.letter_text}
+                          </span>
+                          <span>
+                            <b>
+                              {surahName(issue.surah_no)} {issue.surah_no}:{issue.ayah_no}
+                            </b>
+                            <small>
+                              {paraLabel(issue.juz_no)} · page {pageInJuz(issue.page_no)}
+                            </small>
+                            <span className="corr-word" dir="rtl" lang="ar">
+                              {issue.word_text}
                             </span>
-                            <span>
-                              <b>
-                                {surahName(issue.surah_no)} {issue.surah_no}:{issue.ayah_no}
-                              </b>
-                              <small>
-                                {paraLabel(issue.juz_no)} · page {pageInJuz(issue.page_no)}
-                              </small>
-                              <span className="corr-word" dir="rtl" lang="ar">
-                                {issue.word_text}
-                              </span>
-                              <span className="corr-tags">
-                                {(issue.issue_types || []).map((t) => (
-                                  <em key={t}>{issueLabel(t)}</em>
-                                ))}
-                              </span>
-                              {issue.note && <span className="corr-note">{issue.note}</span>}
+                            <span className="corr-tags">
+                              {(issue.issue_types || []).map((t) => (
+                                <em key={t}>{issueLabel(t)}</em>
+                              ))}
                             </span>
+                            {issue.note && <span className="corr-note">{issue.note}</span>}
+                          </span>
+                        </button>
+                        <div className="corr-play">
+                          <button
+                            type="button"
+                            className={`btn ghost${playing === `ayah-${issue.id}` ? ' corr-play--on' : ''}`}
+                            onClick={() => toggleClip(`ayah-${issue.id}`, () => playAyah(issue))}
+                          >
+                            {clipLabel('ayah', issue)}
                           </button>
-                          <div className="corr-play">
-                            <button type="button" className="btn ghost" onClick={() => playAyah(issue)}>
-                              {playing === `ayah-${issue.id}` ? 'Playing ayah…' : 'Play ayah'}
-                            </button>
-                            <button type="button" className="btn ghost" onClick={() => playWord(issue)}>
-                              {playing === `word-${issue.id}` ? 'Playing word…' : 'Play word'}
-                            </button>
-                            <button type="button" className="btn ghost" onClick={() => toggle(issue)}>
-                              {issue.status === 'corrected' ? 'Reopen' : 'I practised this'}
-                            </button>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  </>
-                )}
+                          <button
+                            type="button"
+                            className={`btn ghost${playing === `word-${issue.id}` ? ' corr-play--on' : ''}`}
+                            onClick={() => toggleClip(`word-${issue.id}`, () => playWord(issue))}
+                          >
+                            {clipLabel('word', issue)}
+                          </button>
+                          <button type="button" className="btn ghost" onClick={() => toggle(issue)}>
+                            {issue.status === 'corrected' ? 'Reopen' : 'I practised this'}
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </aside>
               </div>
-            </div>
-          )}
-
-          {pageNo && (
-            <div className="corr-preview">
-              <div className="corr-preview-head">
-                <h3>Para page</h3>
-                <button type="button" className="btn ghost" onClick={() => setPageNo(null)}>
-                  Close page
-                </button>
-              </div>
-              {page ? <MushafPage page={page} issues={issueMap} background={background} /> : <p className="live-muted">Opening the page…</p>}
-            </div>
+            </>
           )}
         </>
       )}
