@@ -240,6 +240,7 @@ export function adminSaveIssue(payload) {
     p_word_text: payload.word,
     p_issue_types: payload.types,
     p_note: payload.note,
+    p_session_date: payload.sessionDate,
   })
 }
 

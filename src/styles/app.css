@@ -9435,7 +9435,7 @@ a.btn.primary {
 
 .mushaf {
   padding: 10px 12px 8px;
-  background: #fff;
+  background: var(--mushaf-bg, #fff);
   color: #111;
   font-family: 'IndoPak Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif;
   box-shadow: var(--shadow);
@@ -9461,7 +9461,7 @@ a.btn.primary {
 .mushaf-frame {
   padding: 7px;
   background:
-    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(var(--mushaf-bg, #fff), var(--mushaf-bg, #fff)) padding-box,
     repeating-linear-gradient(45deg, #1a6d88 0 5px, #c9a24a 5px 8px, #1a6d88 8px 13px, #8ec4d4 13px 16px) border-box;
   border: 9px solid transparent;
 }
@@ -9469,6 +9469,97 @@ a.btn.primary {
 .mushaf-body {
   border: 1.5px solid #1a6d88;
   padding: 0 10px 2px;
+  background: var(--mushaf-bg, #fff);
+}
+
+.mushaf-bg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.mushaf-bg-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #cfc6b6;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.mushaf-bg-swatch--on {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.mushaf-bg-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mushaf-bg-custom input {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: none;
+  cursor: pointer;
+}
+
+.corr-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.corr-date {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.corr-date-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.corr-date-head b {
+  color: var(--green);
+  font-size: 12px;
+}
+
+.corr-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 8px;
+}
+
+.corr-cats span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f8e4e0;
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.corr-date .corr-list {
+  padding: 0 8px 8px;
 }
 
 .mushaf-line {

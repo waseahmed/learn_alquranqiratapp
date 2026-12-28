@@ -49,7 +49,7 @@ function rangesFor(root, issues, activeKey, status) {
  * Printed 15-line Hafizi page. Words stay joined, as in the mushaf.
  * When `onHuruf` is set, a click on a letter opens the correction for that huruf.
  */
-export default function MushafPage({ page, issues, activeKey, onHuruf }) {
+export default function MushafPage({ page, issues, activeKey, onHuruf, background }) {
   const rootRef = useRef(null)
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export default function MushafPage({ page, issues, activeKey, onHuruf }) {
 
   return (
     <div className="mushaf-sheet">
-      <div className="mushaf" dir="rtl" lang="ar" ref={rootRef}>
+      <div className="mushaf" dir="rtl" lang="ar" ref={rootRef} style={background ? { '--mushaf-bg': background } : undefined}>
         <div className="mushaf-head">
           <span>{paraNameAr(page.juz)}</span>
           <span className="mushaf-page-no">{toArabicDigits(page.page)}</span>

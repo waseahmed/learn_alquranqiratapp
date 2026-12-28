@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Header from '../components/Layout/Header'
+import CorrectionDateGroups from '../components/Progress/CorrectionDateGroups'
+import MushafBackground, { useMushafBackground } from '../components/Progress/MushafBackground'
 import MushafPage from '../components/Progress/MushafPage'
 import { useStudentSession } from '../contexts/StudentSessionContext'
 import { pageInJuz, paraLabel, surahName } from '../data/mushafPages'
 import { fetchStudentIssues, markStudentIssue } from '../services/studentPortal'
-import { fetchMushafPage, hurufKey, issueLabel } from '../services/mushaf'
-import { formatShortDate } from '../services/assessment'
+import { fetchMushafPage, groupIssuesByDate, hurufKey, issueDate, issueLabel } from '../services/mushaf'
 
 export default function MyCorrectionsPage() {
   const { student } = useStudentSession()
@@ -16,6 +17,9 @@ export default function MyCorrectionsPage() {
   const [pageNo, setPageNo] = useState(null)
   const [page, setPage] = useState(null)
   const [showDone, setShowDone] = useState(false)
+  const [openDate, setOpenDate] = useState('')
+  const [background, setBackground] = useMushafBackground()
+  const openedDate = useRef(false)
 
   useEffect(() => {
     if (!student?.id) {
@@ -52,14 +56,24 @@ export default function MyCorrectionsPage() {
     }
   }, [pageNo])
 
-  const visible = issues.filter((i) => showDone || i.status !== 'corrected')
+  const visible = useMemo(() => issues.filter((i) => showDone || i.status !== 'corrected'), [issues, showDone])
   const openCount = issues.filter((i) => i.status !== 'corrected').length
+  const dateGroups = useMemo(() => groupIssuesByDate(visible), [visible])
+
+  useEffect(() => {
+    if (!openedDate.current && dateGroups[0]) {
+      openedDate.current = true
+      setOpenDate(dateGroups[0][0])
+    }
+  }, [dateGroups])
 
   const issueMap = useMemo(() => {
     const map = new Map()
     for (const issue of issues) {
       if (issue.page_no === pageNo) {
-        map.set(hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, issue.letter_index), issue)
+        const key = hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, issue.letter_index)
+        const prev = map.get(key)
+        if (!prev || (prev.status === 'corrected' && issue.status !== 'corrected')) map.set(key, issue)
       }
     }
     return map
@@ -98,14 +112,19 @@ export default function MyCorrectionsPage() {
               Show corrected
             </label>
           </div>
+          <MushafBackground color={background} onChange={setBackground} />
 
           {visible.length === 0 ? (
             <p className="live-muted">
               {issues.length ? 'All corrections are marked corrected. Masha Allah.' : 'Your mentor has not marked any corrections yet.'}
             </p>
           ) : (
-            <ul className="corr-list corr-list--student">
-              {visible.map((issue) => (
+            <CorrectionDateGroups
+              groups={dateGroups}
+              openDate={openDate}
+              onToggle={(day) => setOpenDate((prev) => (prev === day ? '' : day))}
+            >
+              {(issue) => (
                 <li key={issue.id} className={issue.status === 'corrected' ? 'corr-item--done' : ''}>
                   <button type="button" className="corr-open" onClick={() => setPageNo(issue.page_no)}>
                     <span className="corr-letter" dir="rtl" lang="ar">
@@ -116,7 +135,7 @@ export default function MyCorrectionsPage() {
                         {surahName(issue.surah_no)} {issue.surah_no}:{issue.ayah_no}
                       </b>
                       <small>
-                        {paraLabel(issue.juz_no)} · page {pageInJuz(issue.page_no)} · {formatShortDate(issue.updated_at?.slice(0, 10))}
+                        {paraLabel(issue.juz_no)} · page {pageInJuz(issue.page_no)} · {issueDate(issue)}
                       </small>
                       <span className="corr-tags">
                         {(issue.issue_types || []).map((t) => (
@@ -130,8 +149,8 @@ export default function MyCorrectionsPage() {
                     {issue.status === 'corrected' ? 'Reopen' : 'I practised this'}
                   </button>
                 </li>
-              ))}
-            </ul>
+              )}
+            </CorrectionDateGroups>
           )}
 
           {pageNo && (
@@ -142,7 +161,7 @@ export default function MyCorrectionsPage() {
                   Close page
                 </button>
               </div>
-              {page ? <MushafPage page={page} issues={issueMap} /> : <p className="live-muted">Opening the page…</p>}
+              {page ? <MushafPage page={page} issues={issueMap} background={background} /> : <p className="live-muted">Opening the page…</p>}
             </div>
           )}
         </>

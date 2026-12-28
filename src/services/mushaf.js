@@ -19,6 +19,35 @@ export function issueLabel(id) {
   return ISSUE_TYPES.find((t) => t.id === id)?.label || id
 }
 
+/** Class date for a correction. Older rows fall back to the day they were saved. */
+export function issueDate(issue) {
+  return String(issue?.session_date || issue?.created_at || '').slice(0, 10)
+}
+
+export function groupIssuesByDate(issues) {
+  const map = new Map()
+  for (const issue of issues || []) {
+    const day = issueDate(issue) || 'undated'
+    if (!map.has(day)) map.set(day, [])
+    map.get(day).push(issue)
+  }
+  return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]))
+}
+
+/** One huruf can carry more than one tajweed category. */
+export function categoryCounts(issues) {
+  const counts = Object.fromEntries(ISSUE_TYPES.map((t) => [t.id, 0]))
+  let notes = 0
+  for (const issue of issues || []) {
+    const types = issue.issue_types || []
+    if (!types.length) notes += 1
+    for (const type of types) {
+      if (counts[type] != null) counts[type] += 1
+    }
+  }
+  return { counts, notes }
+}
+
 /** Huruf with their offsets in the original word, so a click on joined text can find the letter. */
 export function letterRanges(text) {
   const raw = String(text || '')

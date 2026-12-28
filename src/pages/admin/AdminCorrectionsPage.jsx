@@ -2,10 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import Header from '../../components/Layout/Header'
 import AdminNav from '../../components/Progress/AdminNav'
+import CorrectionDateGroups from '../../components/Progress/CorrectionDateGroups'
 import IssueDialog from '../../components/Progress/IssueDialog'
+import MushafBackground, { useMushafBackground } from '../../components/Progress/MushafBackground'
 import MushafPage from '../../components/Progress/MushafPage'
 import { juzPageRange, pageOfJuz, paraLabel, surahName } from '../../data/mushafPages'
-import { fetchMushafPage, hurufKey, issueLabel } from '../../services/mushaf'
+import { todayIso } from '../../services/assessment'
+import { fetchMushafPage, groupIssuesByDate, hurufKey, issueDate, issueLabel } from '../../services/mushaf'
 import {
   adminDeleteIssue,
   adminListIssues,
@@ -24,10 +27,13 @@ export default function AdminCorrectionsPage() {
   const [saving, setSaving] = useState(false)
   const [loadingPage, setLoadingPage] = useState(false)
   const [error, setError] = useState('')
+  const [openDate, setOpenDate] = useState('')
+  const [background, setBackground] = useMushafBackground()
 
   const studentId = params.get('student') || ''
   const juz = Number(params.get('para') || 0)
   const pageInPara = Number(params.get('page') || 0)
+  const sessionDate = params.get('date') || todayIso()
   const mushafPage = juz && pageInPara ? pageOfJuz(juz, pageInPara) : null
   const range = juz ? juzPageRange(juz) : null
 
@@ -46,7 +52,7 @@ export default function AdminCorrectionsPage() {
     let cancelled = false
     adminListIssues(studentId).then(({ data, error: e }) => {
       if (cancelled) return
-      if (e) setError(e.message || 'Could not load corrections. Run the v28 SQL if this is the first time.')
+      if (e) setError(e.message || 'Could not load corrections. Run the v30 SQL if dates are missing.')
       else setIssues(data)
     })
     return () => {
@@ -80,15 +86,22 @@ export default function AdminCorrectionsPage() {
   const issueMap = useMemo(() => {
     const map = new Map()
     for (const issue of issues) {
-      if (issue.page_no === mushafPage) map.set(hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, issue.letter_index), issue)
+      if (issue.page_no === mushafPage && issueDate(issue) === sessionDate) {
+        map.set(hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, issue.letter_index), issue)
+      }
     }
     return map
-  }, [issues, mushafPage])
+  }, [issues, mushafPage, sessionDate])
 
   const pageIssues = useMemo(
     () => issues.filter((i) => !mushafPage || i.page_no === mushafPage),
     [issues, mushafPage],
   )
+  const dateGroups = useMemo(() => groupIssuesByDate(pageIssues), [pageIssues])
+
+  useEffect(() => {
+    setOpenDate(sessionDate)
+  }, [sessionDate, mushafPage, studentId])
 
   function update(next) {
     const q = new URLSearchParams(params)
@@ -114,13 +127,21 @@ export default function AdminCorrectionsPage() {
       word: huruf.text,
       types,
       note,
+      sessionDate,
     })
     setSaving(false)
     if (e) {
       setError(e.message || 'Could not save.')
       return
     }
-    setIssues((prev) => [...prev.filter((i) => i.id !== data.id && hurufKey(i.surah_no, i.ayah_no, i.word_pos, i.letter_index) !== huruf.key), data])
+    setIssues((prev) => [
+      ...prev.filter(
+        (i) =>
+          i.id !== data.id &&
+          !(issueDate(i) === sessionDate && hurufKey(i.surah_no, i.ayah_no, i.word_pos, i.letter_index) === huruf.key),
+      ),
+      data,
+    ])
     setHuruf(null)
   }
 
@@ -197,6 +218,17 @@ export default function AdminCorrectionsPage() {
               ))}
           </select>
         </label>
+        <label className="rp-filter">
+          Date
+          <input
+            type="date"
+            className="admin-date"
+            value={sessionDate}
+            disabled={!studentId}
+            onChange={(e) => e.target.value && update({ date: e.target.value })}
+          />
+        </label>
+        <MushafBackground color={background} onChange={setBackground} />
       </div>
 
       {error && (
@@ -206,12 +238,12 @@ export default function AdminCorrectionsPage() {
       )}
 
       {!studentId || !mushafPage ? (
-        <p className="live-muted">Select a student, then a para, then a page. Click any huruf to record a tajweed issue or a note.</p>
+        <p className="live-muted">Select a student, para, page, and date. Click any huruf to record a tajweed issue or a note.</p>
       ) : loadingPage || !page ? (
         <p className="live-muted">Opening the page…</p>
       ) : (
         <div className="corr-layout">
-          <MushafPage page={page} issues={issueMap} activeKey={huruf?.key} onHuruf={setHuruf} />
+          <MushafPage page={page} issues={issueMap} activeKey={huruf?.key} onHuruf={setHuruf} background={background} />
 
           <aside className="corr-side">
             <h3>
@@ -223,8 +255,15 @@ export default function AdminCorrectionsPage() {
             {pageIssues.length === 0 ? (
               <p className="live-muted">No corrections on this page yet.</p>
             ) : (
-              <ul className="corr-list">
-                {pageIssues.map((issue) => (
+              <CorrectionDateGroups
+                groups={dateGroups}
+                openDate={openDate}
+                onToggle={(day) => {
+                  setOpenDate((prev) => (prev === day ? '' : day))
+                  if (day !== 'undated') update({ date: day })
+                }}
+              >
+                {(issue) => (
                   <li key={issue.id} className={issue.status === 'corrected' ? 'corr-item--done' : ''}>
                     <button
                       type="button"
@@ -260,8 +299,8 @@ export default function AdminCorrectionsPage() {
                       {issue.status === 'corrected' ? 'Reopen' : 'Corrected'}
                     </button>
                   </li>
-                ))}
-              </ul>
+                )}
+              </CorrectionDateGroups>
             )}
           </aside>
         </div>
