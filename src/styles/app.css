@@ -11695,6 +11695,11 @@ a.btn.primary {
   color: #fff;
 }
 
+.issue-dialog .issue-subs-label {
+  flex: 0 0 100%;
+  margin: 0;
+}
+
 .issue-hint {
   font-size: 12px;
 }

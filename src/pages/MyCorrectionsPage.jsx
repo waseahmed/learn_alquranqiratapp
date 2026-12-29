@@ -595,7 +595,7 @@ export default function MyCorrectionsPage() {
                             {categoryLabel(id)} {count}
                           </span>
                         ))}
-                      {summary.notes ? <span>Note {summary.notes}</span> : null}
+                      {summary.notes ? <span>General {summary.notes}</span> : null}
                     </div>
                     <label>
                       <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />

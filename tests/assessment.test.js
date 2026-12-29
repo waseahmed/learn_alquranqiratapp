@@ -34,8 +34,10 @@ test('multiple issues can be selected and a custom correction needs a note', () 
     { category: 'ghunnah', subcategory: 'ghunnah_short' },
   ]
   assert.equal(validateDraft(entries, ''), '')
-  assert.equal(validateDraft([{ category: 'other', subcategory: 'other_custom' }], ''), 'Write a note for the custom correction.')
-  assert.equal(validateDraft([], ''), 'Choose an issue or write a note.')
+  assert.equal(validateDraft([{ category: 'other', subcategory: 'other_custom' }], ''), '')
+  assert.equal(validateDraft([], ''), '')
+  assert.equal(validateDraft([{ category: 'madd', subcategory: null }]), '')
+  assert.equal(validateDraft([{ category: 'nope', subcategory: null }]), 'Choose a listed issue.')
 })
 
 test('older corrections without subcategories still display', () => {

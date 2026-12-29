@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { surahName } from '../../data/mushafPages'
-import { RECITATION_CATEGORIES, TAJWEED_CATEGORIES, findSubcategory } from '../../data/assessmentCatalog'
+import { RECITATION_CATEGORIES, TAJWEED_CATEGORIES, findCategory, findSubcategory } from '../../data/assessmentCatalog'
 import {
   baseLetter,
   hintsForLetter,
   hintsForWord,
   issueEntries,
-  needsNote,
   suggestedNotes,
   validateDraft,
 } from '../../services/assessmentIssues'
@@ -19,6 +18,10 @@ const SCOPES = [
   { id: 'ayah', label: 'This Ayah' },
   { id: 'session', label: 'This session' },
 ]
+
+function entryKey(entry) {
+  return `${entry.category}:${entry.subcategory || ''}`
+}
 
 function wordParts(text, letterIndex) {
   const raw = String(text || '')
@@ -69,7 +72,7 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
       return
     }
     const saved = issueEntries(existing)
-    setEntries(saved.filter((entry) => entry.subcategory))
+    setEntries(saved.filter((entry) => (entry.subcategory ? findSubcategory(entry.category, entry.subcategory) : findCategory(entry.category))))
     setNote(existing?.note || '')
     setTab(existing?.assessment_type === 'recitation' ? 'recitation' : 'tajweed')
     setScope(existing?.scope || pendingScope || (huruf?.letterIndex < 0 ? 'session' : huruf?.wholeWord ? 'word' : 'harf'))
@@ -97,26 +100,39 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
     setEntries((prev) => {
       if (prev.some((entry) => entry.subcategory === subcategory)) return prev
       const sub = findSubcategory(category, subcategory)
-      return [...prev, { type, category, subcategory, label: sub?.label || subcategory }]
+      const rest = prev.filter((entry) => entry.category !== category || entry.subcategory)
+      return [...rest, { type, category, subcategory, label: sub?.label || subcategory }]
     })
     setError('')
   }
 
-  function removeEntry(subcategory) {
-    setEntries((prev) => prev.filter((entry) => entry.subcategory !== subcategory))
+  function removeEntry(target) {
+    setEntries((prev) => prev.filter((entry) => entryKey(entry) !== entryKey(target)))
+  }
+
+  function pickCategory(category) {
+    const chosen = entries.filter((entry) => entry.category === category.id)
+    if (!chosen.length) {
+      setEntries((prev) => [...prev, { type: tab, category: category.id, subcategory: null, label: category.label }])
+      setCategoryId(category.id)
+      setError('')
+    } else if (categoryId === category.id) {
+      if (chosen.every((entry) => !entry.subcategory)) removeEntry(chosen[0])
+      setCategoryId('')
+    } else {
+      setCategoryId(category.id)
+    }
   }
 
   async function save() {
-    const problem = validateDraft(entries, note)
+    const problem = validateDraft(entries)
     if (problem) {
       setError(problem)
       return
     }
     setError('')
     const types = [...new Set(entries.map((entry) => entry.category))]
-    const assessmentType = entries.some((entry) => entry.type === 'recitation') && entries.every((entry) => entry.type === 'recitation')
-      ? 'recitation'
-      : 'tajweed'
+    const assessmentType = !entries.length ? tab : entries.every((entry) => entry.type === 'recitation') ? 'recitation' : 'tajweed'
     await onSave({
       types,
       issues: entries.map(({ type, category, subcategory }) => ({ type, category, subcategory })),
@@ -234,17 +250,19 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
             ))}
           </div>
 
-          <span className="sp-label">{tab === 'tajweed' ? 'Tajweed category' : 'Recitation category'}</span>
+          <span className="sp-label">{tab === 'tajweed' ? 'Tajweed category' : 'Recitation category'} (optional)</span>
           <div className="issue-types">
             {categories.map((category) => {
-              const count = entries.filter((entry) => entry.category === category.id).length
+              const chosen = entries.filter((entry) => entry.category === category.id)
+              const count = chosen.filter((entry) => entry.subcategory).length
+              const on = chosen.length > 0 || categoryId === category.id
               return (
                 <button
                   key={category.id}
                   type="button"
-                  className={`issue-type${categoryId === category.id ? ' issue-type--on' : ''}`}
-                  aria-pressed={categoryId === category.id}
-                  onClick={() => setCategoryId(categoryId === category.id ? '' : category.id)}
+                  className={`issue-type${on ? ' issue-type--on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => pickCategory(category)}
                 >
                   <span>{category.label}</span>
                   <small dir="rtl" lang="ar">{category.urdu}</small>
@@ -256,15 +274,27 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
 
           {openCategory && (
             <div className="issue-subs" ref={subsRef} role="group" aria-label={openCategory.label}>
+              <span className="sp-label issue-subs-label">{openCategory.label} detail (optional)</span>
               {openCategory.subcategories.map((sub) => {
-                const on = entries.some((entry) => entry.subcategory === sub.id)
+                const picked = entries.find((entry) => entry.subcategory === sub.id)
+                const on = Boolean(picked)
                 return (
                   <button
                     key={sub.id}
                     type="button"
                     className={`issue-sub${on ? ' issue-sub--on' : ''}`}
                     aria-pressed={on}
-                    onClick={() => (on ? removeEntry(sub.id) : addEntry(openCategory.id, sub.id))}
+                    onClick={() => {
+                      if (!on) {
+                        addEntry(openCategory.id, sub.id)
+                        return
+                      }
+                      setEntries((prev) => {
+                        const rest = prev.filter((entry) => entryKey(entry) !== entryKey(picked))
+                        if (rest.some((entry) => entry.category === openCategory.id)) return rest
+                        return [...rest, { type: tab, category: openCategory.id, subcategory: null, label: openCategory.label }]
+                      })
+                    }}
                   >
                     {sub.label}
                   </button>
@@ -298,7 +328,10 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
           {entries.length > 0 && (
             <div className="issue-chips">
               {entries.map((entry) => (
-                <button key={entry.subcategory} type="button" className="issue-chip" onClick={() => removeEntry(entry.subcategory)}>
+                <button key={entryKey(entry)} type="button" className="issue-chip" onClick={() => {
+                    removeEntry(entry)
+                    if (categoryId === entry.category && entries.filter((item) => item.category === entry.category).length === 1) setCategoryId('')
+                  }}>
                   {entry.label}
                   <span aria-hidden>×</span>
                 </button>
@@ -317,8 +350,7 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
           )}
 
           <label className="issue-note">
-            Note for the student
-            {needsNote(entries) ? ' (required)' : ''}
+            Note for the student (optional)
             <textarea
               rows={2}
               value={note}
@@ -327,9 +359,6 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
             />
           </label>
 
-          {existing && !existing.issues?.length && existing.issue_types?.length > 0 && entries.length === 0 && (
-            <p className="live-muted">This earlier correction used: {existing.issue_types.join(', ')}. Choose the specific issue to update it.</p>
-          )}
 
         </div>
 

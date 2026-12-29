@@ -212,7 +212,7 @@ export default function AdminCorrectionsPage() {
     })
     setSaving(false)
     if (e) {
-      setSaveError(e.message || 'Could not save. Run the v31 SQL if the new assessment fields are missing.')
+      setSaveError(e.message || 'Could not save. Run the v32 SQL if saving without an issue is refused.')
       return
     }
     setIssues((prev) => [...prev.filter((i) => i.id !== data.id), data])

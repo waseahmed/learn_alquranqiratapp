@@ -2,6 +2,7 @@ import {
   PRONUNCIATION_HINTS,
   allCategories,
   categoryLabel,
+  findCategory,
   findSubcategory,
   issueEntryLabel,
 } from '../data/assessmentCatalog.js'
@@ -48,7 +49,7 @@ export function issueEntries(issue) {
 
 export function issueSummary(issue) {
   const labels = issueEntries(issue).map((entry) => entry.label)
-  return labels.join(', ') || 'Note'
+  return labels.join(', ') || (issue?.note ? 'Note' : 'Marked')
 }
 
 export function hintsForLetter(letter) {
@@ -84,11 +85,11 @@ export function needsNote(entries) {
   return (entries || []).some((entry) => findSubcategory(entry.category, entry.subcategory)?.requiresNote)
 }
 
-export function validateDraft(entries, note) {
-  if (!entries?.length && !String(note || '').trim()) return 'Choose an issue or write a note.'
-  if (needsNote(entries) && !String(note || '').trim()) return 'Write a note for the custom correction.'
+/** Issues and notes are optional; any chosen issue must come from the catalog. */
+export function validateDraft(entries) {
   for (const entry of entries || []) {
-    if (!findSubcategory(entry.category, entry.subcategory)) return 'Choose a listed issue.'
+    const known = entry.subcategory ? findSubcategory(entry.category, entry.subcategory) : findCategory(entry.category)
+    if (!known) return 'Choose a listed issue.'
   }
   return ''
 }
