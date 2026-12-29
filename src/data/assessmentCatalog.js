@@ -234,17 +234,17 @@ export const RECITATION_CATEGORIES = [
 
 /** Quick pronunciation suggestions. Matched against the selected base letter. */
 export const PRONUNCIATION_HINTS = [
-  { id: 'tha_seen', letters: ['ث'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Thaa (ث) pronounced as Seen (س)', note: 'Pronounce Thaa with the tongue tip touching the upper teeth.' },
-  { id: 'saad_seen', letters: ['ص'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Saad (ص) pronounced as Seen (س)', note: 'Keep Saad heavy. Do not pronounce it as Seen.' },
-  { id: 'qaaf_kaaf', letters: ['ق'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Qaaf (ق) pronounced as Kaaf (ك)', note: 'Pronounce Qaaf from the back of the tongue.' },
-  { id: 'haa_ha', letters: ['ح'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Haa (ح) pronounced as Haa (ه)', note: 'Pronounce Haa from the middle of the throat.' },
-  { id: 'ain_hamzah', letters: ['ع'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Ain (ع) pronounced as Hamzah (ء)', note: 'Pronounce Ain from the middle of the throat, not as Hamzah.' },
-  { id: 'zaal_zay', letters: ['ذ'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Dhaal (ذ) pronounced as Zay (ز)', note: 'Pronounce Dhaal with the tongue tip at the upper teeth.' },
-  { id: 'zaa_zay', letters: ['ظ'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Zaa (ظ) pronounced as Zay (ز)', note: 'Keep Zaa heavy, with the tongue tip at the upper teeth.' },
-  { id: 'daad_wrong', letters: ['ض'], category: 'makharij', subcategory: 'makhraj_point', label: 'Daad (ض) pronounced incorrectly', note: 'Pronounce Daad from the side of the tongue against the upper molars.' },
-  { id: 'taa_ta', letters: ['ط'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Taa (ط) pronounced as Taa (ت)', note: 'Keep Taa heavy. Do not pronounce it as the light Taa.' },
-  { id: 'raa_vibrate', letters: ['ر'], category: 'sifaat', subcategory: 'sifat_takreer', label: 'Excessive vibration of Raa (ر)', note: 'Give Raa one light tap. Do not repeat the vibration.' },
-  { id: 'hams_taa_kaaf', letters: ['ت', 'ك'], category: 'sifaat', subcategory: 'sifat_hams', label: 'Missing Hams on Saakin Taa or Kaaf', note: 'When Taa or Kaaf is saakin, let the breath flow.' },
+  { id: 'tha_seen', letters: ['ث'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Thaa (ث) ko Seen (س) padha', note: 'Thaa padhte waqt zubaan ki nok oopar ke daanton se lagayein.' },
+  { id: 'saad_seen', letters: ['ص'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Saad (ص) ko Seen (س) padha', note: 'Saad ko pur (mota) padhein. Seen ki tarah na padhein.' },
+  { id: 'qaaf_kaaf', letters: ['ق'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Qaaf (ق) ko Kaaf (ك) padha', note: 'Qaaf ko zubaan ke peechhe wale hisse se padhein.' },
+  { id: 'haa_ha', letters: ['ح'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Haa (ح) ko Haa (ه) padha', note: 'Haa (ح) ko halaq ke beech se padhein.' },
+  { id: 'ain_hamzah', letters: ['ع'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Ain (ع) ko Hamzah (ء) padha', note: 'Ain ko halaq ke beech se padhein, Hamzah ki tarah na padhein.' },
+  { id: 'zaal_zay', letters: ['ذ'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Dhaal (ذ) ko Zay (ز) padha', note: 'Dhaal padhte waqt zubaan ki nok oopar ke daanton se lagayein.' },
+  { id: 'zaa_zay', letters: ['ظ'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Zaa (ظ) ko Zay (ز) padha', note: 'Zaa ko pur (mota) padhein aur zubaan ki nok oopar ke daanton se lagayein.' },
+  { id: 'daad_wrong', letters: ['ض'], category: 'makharij', subcategory: 'makhraj_point', label: 'Daad (ض) ghalat padha', note: 'Daad padhte waqt zubaan ka kinaara oopar ki daarhon se lagayein.' },
+  { id: 'taa_ta', letters: ['ط'], category: 'makharij', subcategory: 'makhraj_substitution', label: 'Taa (ط) ko Taa (ت) padha', note: 'Taa (ط) ko pur (mota) padhein. Bareek Taa (ت) ki tarah na padhein.' },
+  { id: 'raa_vibrate', letters: ['ر'], category: 'sifaat', subcategory: 'sifat_takreer', label: 'Raa (ر) mein zyada takraar', note: 'Raa mein zubaan ko sirf ek halka jhatka dein. Baar baar na dohraayein.' },
+  { id: 'hams_taa_kaaf', letters: ['ت', 'ك'], category: 'sifaat', subcategory: 'sifat_hams', label: 'Saakin Taa ya Kaaf par Hams nahi kiya', note: 'Jab Taa ya Kaaf saakin ho to saans jaari rakhein.' },
 ]
 
 const LEGACY_LABELS = {
