@@ -305,7 +305,7 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
 
           {tab === 'tajweed' && !sessionOnly && (categoryId === 'makharij' || categoryId === 'sifaat' || !categoryId) && (
             <div className="issue-hints">
-              <span className="sp-label">Common pronunciation</span>
+              <span className="sp-label">Aam talaffuz ki ghaltiyan</span>
               <div className="issue-hint-list">
                 {hints.map((hint) => (
                   <button
