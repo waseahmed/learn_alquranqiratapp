@@ -10,18 +10,34 @@ import { MUSHAF_PAGES, juzOfPage, juzPageRange, pageInJuz, pageOfJuz, paraLabel,
 import { todayIso } from '../../services/assessment'
 import { issueStatus, issueSummary, statusLabel } from '../../services/assessmentIssues'
 import { fetchMushafPage, groupIssuesByDate, hurufKey, issueDate } from '../../services/mushaf'
+import { assignmentPages } from '../../services/planAssignment'
 import {
   adminDeleteIssue,
   adminListIssues,
   adminProgressOverview,
   adminSaveIssue,
+  adminSessionsOn,
   adminSetIssueStatus,
+  studentPhotoUrl,
 } from '../../services/studentPortal'
+
+function StudentAvatar({ student }) {
+  const photo = studentPhotoUrl(student?.photo_path)
+  return photo ? (
+    <img className="corr-avatar" src={photo} alt="" />
+  ) : (
+    <span className="corr-avatar" aria-hidden="true">
+      {(student?.full_name || '?').trim().slice(0, 1).toUpperCase()}
+    </span>
+  )
+}
 
 export default function AdminCorrectionsPage() {
   const { menuCollapsed, adminStats } = useOutletContext()
   const [params, setParams] = useSearchParams()
   const [students, setStudents] = useState([])
+  const [loadingStudents, setLoadingStudents] = useState(true)
+  const [dayPlan, setDayPlan] = useState({ date: '', sessions: [], error: '' })
   const [issues, setIssues] = useState([])
   const [page, setPage] = useState(null)
   const [huruf, setHuruf] = useState(null)
@@ -41,16 +57,55 @@ export default function AdminCorrectionsPage() {
 
   useEffect(() => {
     adminProgressOverview().then(({ data, error: e }) => {
+      setLoadingStudents(false)
       if (e) setError(e.message || 'Could not load students.')
-      else setStudents((data || []).filter((s) => s.status === 'approved'))
+      else {
+        setStudents(
+          (data || [])
+            .filter((s) => s.status === 'approved')
+            .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '', undefined, { sensitivity: 'base' })),
+        )
+      }
     })
   }, [])
 
   useEffect(() => {
-    if (!studentId) {
-      setIssues([])
-      return undefined
+    let cancelled = false
+    adminSessionsOn(sessionDate).then(({ data, error: e }) => {
+      if (cancelled) return
+      setDayPlan({ date: sessionDate, sessions: data, error: e ? e.message || 'Could not load the plan.' : '' })
+    })
+    return () => {
+      cancelled = true
     }
+  }, [sessionDate])
+
+  const planReady = dayPlan.date === sessionDate
+  const planByStudent = useMemo(() => {
+    const map = new Map()
+    if (!planReady) return map
+    for (const session of dayPlan.sessions) {
+      if (!map.has(session.student_id)) map.set(session.student_id, [])
+      map.get(session.student_id).push(session)
+    }
+    return map
+  }, [dayPlan, planReady])
+  const assignments = planByStudent.get(studentId) || []
+
+  // Open the first assigned page when a student or date is chosen.
+  useEffect(() => {
+    if (!studentId || juz || !planReady) return
+    const first = (planByStudent.get(studentId) || []).flatMap(assignmentPages)[0]
+    if (!first) return
+    const q = new URLSearchParams(params)
+    q.set('para', String(first.para))
+    q.set('page', String(first.page))
+    setParams(q, { replace: true })
+  }, [studentId, juz, planReady, planByStudent, params, setParams])
+
+  useEffect(() => {
+    setIssues([])
+    if (!studentId) return undefined
     let cancelled = false
     adminListIssues(studentId).then(({ data, error: e }) => {
       if (cancelled) return
@@ -105,14 +160,22 @@ export default function AdminCorrectionsPage() {
     setOpenDate(sessionDate)
   }, [sessionDate, mushafPage, studentId])
 
-  function update(next) {
+  function update(next, { push = false } = {}) {
     const q = new URLSearchParams(params)
     Object.entries(next).forEach(([k, v]) => {
       if (v) q.set(k, String(v))
       else q.delete(k)
     })
-    setParams(q, { replace: true })
+    setParams(q, { replace: !push })
     setHuruf(null)
+  }
+
+  function openStudent(id, options) {
+    update({ student: id, para: '', page: '', date: sessionDate }, options)
+  }
+
+  function changeDate(date) {
+    if (date) update({ date, para: '', page: '' })
   }
 
   function turnPage(step) {
@@ -217,7 +280,16 @@ export default function AdminCorrectionsPage() {
     setHuruf(next)
   }
 
-  const student = students.find((s) => s.id === studentId)
+  const studentIndex = students.findIndex((s) => s.id === studentId)
+  const student = students[studentIndex]
+  const prevStudent = studentIndex > 0 ? students[studentIndex - 1] : null
+  const nextStudent = studentIndex >= 0 ? students[studentIndex + 1] : null
+  const dateInput = (
+    <label className="rp-filter corr-date">
+      Date
+      <input type="date" className="admin-date" value={sessionDate} onChange={(e) => changeDate(e.target.value)} />
+    </label>
+  )
 
   return (
     <section className="guide admin-corrections">
@@ -228,61 +300,159 @@ export default function AdminCorrectionsPage() {
       />
       <AdminNav pendingCount={adminStats?.pending || 0} />
 
-      <div className="admin-toolbar corr-toolbar">
-        <label className="rp-filter">
-          Student
-          <select value={studentId} onChange={(e) => update({ student: e.target.value, para: juz || '', page: pageInPara || '' })}>
-            <option value="">Select a student…</option>
-            {students.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.full_name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="rp-filter">
-          Para
-          <select
-            value={juz || ''}
-            disabled={!studentId}
-            onChange={(e) => update({ para: e.target.value, page: e.target.value ? '1' : '' })}
-          >
-            <option value="">Select para…</option>
-            {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {paraLabel(n)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="rp-filter">
-          Page
-          <select
-            value={pageInPara || ''}
-            disabled={!juz}
-            onChange={(e) => update({ page: e.target.value })}
-          >
-            <option value="">Select page…</option>
-            {range &&
-              Array.from({ length: range.count }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>
-                  Page {n}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="rp-filter">
-          Date
-          <input
-            type="date"
-            className="admin-date"
-            value={sessionDate}
-            disabled={!studentId}
-            onChange={(e) => e.target.value && update({ date: e.target.value })}
-          />
-        </label>
-        <MushafBackground color={background} onChange={setBackground} />
-      </div>
+      {!studentId ? (
+        <>
+          <div className="corr-roster-head">
+            <h2>Students</h2>
+            {dateInput}
+          </div>
+          {loadingStudents ? (
+            <p className="live-muted">Loading students…</p>
+          ) : students.length === 0 ? (
+            <p className="live-muted">No approved students yet.</p>
+          ) : (
+            <ul className="corr-roster">
+              {students.map((s) => {
+                const planned = planByStudent.get(s.id) || []
+                return (
+                  <li key={s.id}>
+                    <button type="button" className="corr-student-card" onClick={() => openStudent(s.id, { push: true })}>
+                      <StudentAvatar student={s} />
+                      <span>
+                        <b>{s.full_name}</b>
+                        <small>
+                          {!planReady ? (
+                            'Loading plan…'
+                          ) : planned.length ? (
+                            <>
+                              {planned[0].assigned_para}
+                              {planned[0].safha_range && (
+                                <>
+                                  {' · '}
+                                  <span className="corr-nowrap">Saffa {planned[0].safha_range}</span>
+                                </>
+                              )}
+                              {planned.length > 1 && <span className="corr-nowrap"> +{planned.length - 1} more</span>}
+                            </>
+                          ) : (
+                            'Nothing assigned'
+                          )}
+                        </small>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="corr-student-bar">
+            <button type="button" className="btn ghost" onClick={() => openStudent('')}>
+              ← All students
+            </button>
+            <div className="corr-student-name">
+              <StudentAvatar student={student} />
+              <span>
+                <b>{student?.full_name || 'Student'}</b>
+                {studentIndex >= 0 && (
+                  <small>
+                    Student {studentIndex + 1} of {students.length}
+                  </small>
+                )}
+              </span>
+            </div>
+            {dateInput}
+            <div className="corr-student-step">
+              <button type="button" className="btn ghost" disabled={!prevStudent} onClick={() => openStudent(prevStudent.id)}>
+                ‹ {prevStudent?.full_name || 'Previous'}
+              </button>
+              <button type="button" className="btn primary" disabled={!nextStudent} onClick={() => openStudent(nextStudent.id)}>
+                {nextStudent ? `Next: ${nextStudent.full_name}` : 'Next'} ›
+              </button>
+            </div>
+          </div>
+
+          <div className="corr-plan" aria-live="polite">
+            <h3>Assigned for this day</h3>
+            {!planReady ? (
+              <p className="live-muted">Loading the plan…</p>
+            ) : dayPlan.error ? (
+              <p className="login-error">{dayPlan.error}</p>
+            ) : assignments.length === 0 ? (
+              <p className="live-muted">Nothing is assigned to {student?.full_name || 'this student'} on this date.</p>
+            ) : (
+              assignments.map((session) => {
+                const pages = assignmentPages(session)
+                const multiPara = new Set(pages.map((p) => p.para)).size > 1
+                return (
+                  <div key={session.id} className="corr-plan-item">
+                    <div className="corr-plan-facts">
+                      <b>{session.assigned_para || 'Para not set'}</b>
+                      {session.safha_range && <span>Saffa {session.safha_range}</span>}
+                      {session.rakah_range && <span>Rak&apos;ahs {session.rakah_range}</span>}
+                      {session.taraweeh_session && <span>{session.taraweeh_session}</span>}
+                    </div>
+                    {pages.length > 0 && (
+                      <div className="corr-plan-pages" role="group" aria-label="Assigned pages">
+                        {pages.map((p) => {
+                          const on = p.para === juz && p.page === pageInPara
+                          return (
+                            <button
+                              key={`${p.para}-${p.page}`}
+                              type="button"
+                              className={`corr-plan-page${on ? ' corr-plan-page--on' : ''}`}
+                              aria-pressed={on}
+                              onClick={() => update({ para: p.para, page: p.page })}
+                            >
+                              {multiPara ? `${p.para}:${p.page}` : p.page}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })
+            )}
+          </div>
+
+          <div className="admin-toolbar corr-toolbar">
+            <label className="rp-filter">
+              Para
+              <select
+                value={juz || ''}
+                onChange={(e) => update({ para: e.target.value, page: e.target.value ? '1' : '' })}
+              >
+                {!juz && <option value="">Select para…</option>}
+                {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {paraLabel(n)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="rp-filter">
+              Page
+              <select
+                value={pageInPara || ''}
+                disabled={!juz}
+                onChange={(e) => update({ page: e.target.value })}
+              >
+                <option value="">Select page…</option>
+                {range &&
+                  Array.from({ length: range.count }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      Page {n}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <MushafBackground color={background} onChange={setBackground} />
+          </div>
+        </>
+      )}
 
       {error && (
         <p className="login-error" role="alert">
@@ -304,8 +474,8 @@ export default function AdminCorrectionsPage() {
         </div>
       )}
 
-      {!studentId || !mushafPage ? (
-        <p className="live-muted">Select a student, para, page, and date. Tap any Harf to record a tajweed or recitation issue.</p>
+      {!studentId ? null : !mushafPage ? (
+        <p className="live-muted">Select a para and page. Tap any Harf to record a tajweed or recitation issue.</p>
       ) : loadingPage || !page ? (
         <p className="live-muted">Opening the page…</p>
       ) : (

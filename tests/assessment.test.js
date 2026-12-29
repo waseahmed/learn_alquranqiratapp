@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { assignmentPages } from '../src/services/planAssignment.js'
 import { letterIndexAt, letterRanges, withSurahOpenings } from '../src/services/mushaf.js'
 import {
   baseLetter,
@@ -89,4 +90,13 @@ test('each surah opens with its title and Bismillah, except At-Tawbah', () => {
   assert.deepEqual(kinds(2), ['title', 'bismillah', 'text'])
   assert.deepEqual(kinds(9), ['title', 'text'])
   assert.equal(withSurahOpenings([{ line: 1, words: [{ surah: 2, ayah: 5, wordPos: 1 }] }]).length, 1)
+})
+
+test('Plan assignments map to mushaf pages', () => {
+  const pages = assignmentPages({ assigned_para: 'La Yuhibbullah (6)', safha_range: '13–16' })
+  assert.deepEqual(pages.map((p) => `${p.para}:${p.page}`), ['6:13', '6:14', '6:15', '6:16'])
+  const split = assignmentPages({ assigned_para: "Qad Sami'allah (28) / Tabarakallazi (29)", safha_range: '19–20 / 1–2' })
+  assert.deepEqual(split.map((p) => `${p.para}:${p.page}`), ['28:19', '28:20', '29:1', '29:2'])
+  assert.deepEqual(assignmentPages({ assigned_para: 'Para 5', safha_range: '' }), [{ para: 5, page: 1 }])
+  assert.deepEqual(assignmentPages({ assigned_para: '' }), [])
 })

@@ -11230,3 +11230,256 @@ a.btn.primary {
     display: inline;
   }
 }
+
+/* Admin corrections: student cards and the day's assignment */
+.corr-roster-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin: 14px 0 12px;
+}
+
+.corr-roster-head h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--green);
+}
+
+.corr-date .admin-date {
+  background: #fff;
+  color: var(--ink);
+}
+
+.corr-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.corr-student-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.corr-student-card:hover,
+.corr-student-card:focus-visible {
+  border-color: var(--green);
+}
+
+.corr-student-card > span:last-child,
+.corr-student-name > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.corr-student-card b,
+.corr-student-name b {
+  font-size: 15px;
+}
+
+.corr-student-card small,
+.corr-student-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.corr-nowrap {
+  white-space: nowrap;
+}
+
+.corr-avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--green);
+  font-weight: 800;
+  object-fit: cover;
+}
+
+.corr-student-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 14px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.corr-student-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.corr-student-step {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.corr-student-step .btn {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.corr-student-step .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.corr-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.corr-plan h3 {
+  margin: 0;
+  color: var(--green);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.corr-plan p {
+  margin: 0;
+}
+
+.corr-plan-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.corr-plan-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.corr-plan-facts b {
+  margin-right: 4px;
+  font-size: 15px;
+}
+
+.corr-plan-facts span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.corr-plan-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.corr-plan-page {
+  min-width: 34px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.corr-plan-page--on {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+@media (max-width: 640px) {
+  .corr-roster {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .corr-student-card {
+    padding: 10px 12px;
+  }
+
+  .corr-student-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 10px;
+  }
+
+  .corr-student-bar > .btn {
+    justify-self: start;
+  }
+
+  .corr-date .admin-date {
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  .corr-student-bar .corr-date .admin-date {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .corr-student-step {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .corr-student-step .btn {
+    max-width: none;
+    min-height: 42px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .corr-plan {
+    margin-bottom: 10px;
+  }
+
+  .corr-plan-page {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
