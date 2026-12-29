@@ -11483,3 +11483,276 @@ a.btn.primary {
     min-height: 40px;
   }
 }
+/* Whole-word selection and a compact correction dialog */
+.corr-letter.corr-letter--word {
+  max-width: 96px;
+  font-family: 'IndoPak Nastaleeq', var(--font-arabic);
+  font-size: 20px;
+  line-height: 1.6;
+}
+
+@media (hover: hover) {
+  .admin-corrections .mushaf-word--pick:hover {
+    border-radius: 4px;
+    background: rgba(201, 147, 52, 0.18);
+  }
+}
+
+.issue-dialog-head,
+.issue-dialog .modal-actions {
+  padding: 10px 16px;
+}
+
+.issue-dialog h3 {
+  font-size: 17px;
+}
+
+.issue-hurf {
+  font-size: 28px;
+  line-height: 1.4;
+}
+
+.issue-dialog-head .issue-word {
+  font-size: 26px;
+  line-height: 1.7;
+}
+
+.issue-dialog-body {
+  padding: 10px 16px;
+}
+
+.issue-dialog .sp-label {
+  margin-bottom: 5px;
+  font-size: 10px;
+}
+
+.issue-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.issue-whole,
+.issue-letter {
+  position: relative;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.issue-whole {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.issue-letters {
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+}
+
+.issue-letter {
+  min-width: 36px;
+  min-height: 42px;
+  padding: 0 4px;
+  font-size: 21px;
+  line-height: 1.6;
+}
+
+.issue-scopes,
+.issue-hint-list {
+  scrollbar-width: none;
+}
+
+.issue-scopes::-webkit-scrollbar,
+.issue-hint-list::-webkit-scrollbar {
+  display: none;
+}
+
+.issue-whole.issue-letter--on,
+.issue-letter.issue-letter--on {
+  border-color: var(--green);
+  background: #eef6ea;
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.issue-letter--saved::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.issue-tabs,
+.issue-scopes,
+.issue-hints,
+.issue-subs,
+.issue-chips,
+.issue-notesuggest {
+  margin-bottom: 8px;
+}
+
+.issue-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.issue-tab {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.issue-tab--on {
+  background: #fff;
+  color: var(--green);
+  box-shadow: 0 1px 3px rgba(25, 51, 34, 0.12);
+}
+
+.issue-scopes {
+  gap: 4px;
+}
+
+.issue-scope {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.issue-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 8px;
+}
+
+.issue-type {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+
+.issue-type small {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.issue-type--on {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.issue-type--on small {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.issue-type-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #fff;
+  font-size: 10px;
+}
+
+.issue-subs {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fafbf7;
+}
+
+.issue-sub--on {
+  background: var(--green);
+  color: #fff;
+}
+
+.issue-hint {
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .issue-dialog-head {
+    padding: max(6px, env(safe-area-inset-top)) 10px 6px;
+  }
+
+  .issue-dialog h3 {
+    font-size: 15px;
+  }
+
+  .issue-hurf {
+    font-size: 24px;
+  }
+
+  .issue-dialog-head .issue-word {
+    max-width: 42%;
+    font-size: 22px;
+  }
+
+  .issue-dialog-body {
+    padding: 8px 10px;
+  }
+
+  .issue-tab {
+    min-height: 36px;
+    padding: 4px 8px;
+  }
+
+  .issue-scopes {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .issue-scope {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+
+  .issue-type {
+    min-height: 38px;
+    padding: 4px 8px;
+    font-size: 12.5px;
+  }
+
+  .issue-sub,
+  .issue-hint,
+  .issue-chip {
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+
+  .issue-dialog .modal-actions {
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+  }
+}

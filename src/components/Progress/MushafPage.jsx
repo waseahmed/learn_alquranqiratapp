@@ -72,6 +72,10 @@ function fitLines(root) {
   })
 }
 
+function wordKey(word) {
+  return `word:${word.surah}:${word.ayah}:${word.wordPos}`
+}
+
 function issueFor(issues, word, letterIndex) {
   if (!issues) return null
   const direct = issues.get(hurufKey(word.surah, word.ayah, word.wordPos, letterIndex))
@@ -93,7 +97,8 @@ function rangesFor(root, issues, activeKey, status) {
       const key = hurufKey(word.surah, word.ayah, word.wordPos, i)
       const issue = issueFor(issues, word, i)
       const done = issue && (issue.status === 'corrected' || issue.status === 'practised' || issue.status === 'verified')
-      const match = status === 'active' ? activeKey === key : status === 'done' ? done : issue && !done
+      const active = activeKey === key || activeKey === wordKey(word)
+      const match = status === 'active' ? active : status === 'done' ? done : issue && !done
       if (!match) return
       const range = document.createRange()
       range.setStart(text, r.start)
@@ -108,7 +113,7 @@ function rangesFor(root, issues, activeKey, status) {
  * Printed 15-line Hafizi page. Words stay joined, as in the mushaf.
  * When `onHuruf` is set, a click on a letter opens the correction for that huruf.
  */
-export default function MushafPage({ page, issues, activeKey, onHuruf, background, hint, playback, issuesOnly }) {
+export default function MushafPage({ page, issues, activeKey, onHuruf, background, hint, playback, issuesOnly, wholeWord }) {
   const rootRef = useRef(null)
   const sheetRef = useRef(null)
   const [zoomed, setZoomed] = useState(false)
@@ -167,6 +172,28 @@ export default function MushafPage({ page, issues, activeKey, onHuruf, backgroun
 
   function clickWord(event, word) {
     if (!onHuruf) return
+    if (wholeWord) {
+      const first = word.ranges[0]
+      if (!first) return
+      const saved = [...(issues?.values() || [])].filter(
+        (issue) =>
+          issue.surah_no === word.surah &&
+          issue.ayah_no === word.ayah &&
+          issue.word_pos === word.wordPos &&
+          ['harf', 'word'].includes(issue.scope || 'harf'),
+      )
+      const wordIssue = saved.find((issue) => issue.scope === 'word')
+      onHuruf({
+        ...word,
+        letter: wordIssue?.letter_text || first.letter,
+        letterIndex: wordIssue ? Math.max(0, wordIssue.letter_index) : 0,
+        key: wordKey(word),
+        wholeWord: true,
+        saved,
+        issue: wordIssue || null,
+      })
+      return
+    }
     let index = letterUnderPointer(event.currentTarget, word.ranges, event.clientX)
     if (index < 0) {
       const offset = caretOffset(event.currentTarget, event.clientX, event.clientY)

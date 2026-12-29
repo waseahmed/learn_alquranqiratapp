@@ -8,7 +8,7 @@ import { pageInJuz, paraLabel, surahName } from '../data/mushafPages'
 import { getAyahAudioUrl } from '../services/audioService'
 import { fetchStudentIssues, markStudentIssue } from '../services/studentPortal'
 import { categoryLabel } from '../data/assessmentCatalog'
-import { categoryCounts, issueEntries, issueStatus, statusLabel } from '../services/assessmentIssues'
+import { categoryCounts, issueEntries, issueStatus, issueTarget, statusLabel } from '../services/assessmentIssues'
 import { fetchMushafPage, groupIssuesByDate, hurufKey } from '../services/mushaf'
 import { activeWordIndexFromTimings, fetchAyahWordTimings } from '../services/quranComWordTimings'
 
@@ -618,8 +618,8 @@ export default function MyCorrectionsPage() {
                             setPageNo(issue.page_no)
                           }}
                         >
-                          <span className="corr-letter" dir="rtl" lang="ar">
-                            {issue.letter_text}
+                          <span className={`corr-letter${issue.scope === 'word' ? ' corr-letter--word' : ''}`} dir="rtl" lang="ar">
+                            {issueTarget(issue)}
                           </span>
                           <span className="corr-info">
                             <span className="corr-line">

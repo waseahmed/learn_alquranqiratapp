@@ -8,7 +8,7 @@ import MushafBackground, { useMushafBackground } from '../../components/Progress
 import MushafPage from '../../components/Progress/MushafPage'
 import { MUSHAF_PAGES, juzOfPage, juzPageRange, pageInJuz, pageOfJuz, paraLabel, surahName } from '../../data/mushafPages'
 import { todayIso } from '../../services/assessment'
-import { issueStatus, issueSummary, statusLabel } from '../../services/assessmentIssues'
+import { issueStatus, issueSummary, issueTarget, statusLabel } from '../../services/assessmentIssues'
 import { fetchMushafPage, groupIssuesByDate, hurufKey, issueDate } from '../../services/mushaf'
 import { assignmentPages } from '../../services/planAssignment'
 import {
@@ -189,6 +189,7 @@ export default function AdminCorrectionsPage() {
     setSaveError('')
     setSaving(true)
     const scope = draft.scope || 'harf'
+    const wordLetterIndex = huruf.issue?.scope === 'word' ? huruf.issue.letter_index : -1
     const { data, error: e } = await adminSaveIssue({
       studentId,
       juz,
@@ -196,8 +197,8 @@ export default function AdminCorrectionsPage() {
       surah: scope === 'session' ? huruf.surah || page?.surahs?.[0] || 0 : huruf.surah,
       ayah: scope === 'session' ? 0 : huruf.ayah,
       wordPos: scope === 'ayah' || scope === 'session' ? 0 : huruf.wordPos,
-      letterIndex: scope === 'harf' ? huruf.letterIndex : -1,
-      letter: huruf.letter || '',
+      letterIndex: scope === 'harf' ? huruf.letterIndex : scope === 'word' ? wordLetterIndex : -1,
+      letter: scope === 'word' ? huruf.ranges?.[Math.max(0, wordLetterIndex)]?.letter || huruf.letter || '' : huruf.letter || '',
       word: huruf.text || '',
       types: draft.types,
       issues: draft.issues,
@@ -240,21 +241,39 @@ export default function AdminCorrectionsPage() {
     const word = page?.lines.flatMap((line) => line.words).find(
       (item) => !item.isEnd && item.surah === issue.surah_no && item.ayah === issue.ayah_no && item.wordPos === issue.word_pos,
     )
+    const isWord = issue.scope === 'word'
     setHuruf({
       surah: issue.surah_no,
       ayah: issue.ayah_no,
       wordPos: issue.word_pos,
-      letterIndex: issue.letter_index,
+      letterIndex: isWord ? Math.max(0, issue.letter_index) : issue.letter_index,
+      wholeWord: isWord,
       letter: issue.letter_text,
       text: issue.word_text,
       ranges: word?.ranges || [],
-      key: hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, Math.max(0, issue.letter_index)),
+      key: isWord
+        ? `word:${issue.surah_no}:${issue.ayah_no}:${issue.word_pos}`
+        : hurufKey(issue.surah_no, issue.ayah_no, issue.word_pos, Math.max(0, issue.letter_index)),
       issue,
     })
   }
 
   function pickLetter(index) {
+    setSaveError('')
     setHuruf((prev) => {
+      if (index == null) {
+        const saved = prev?.saved || []
+        const issue = saved.find((item) => item.scope === 'word') || null
+        const letterIndex = issue ? Math.max(0, issue.letter_index) : 0
+        return {
+          ...prev,
+          letter: issue?.letter_text || prev.ranges[0]?.letter || prev.letter,
+          letterIndex,
+          key: `word:${prev.surah}:${prev.ayah}:${prev.wordPos}`,
+          wholeWord: true,
+          issue,
+        }
+      }
       const range = prev?.ranges?.[index]
       if (!range) return prev
       const issue = [...issueMap.values()].find(
@@ -267,6 +286,7 @@ export default function AdminCorrectionsPage() {
       )
       return {
         ...prev,
+        wholeWord: false,
         letter: range.letter,
         letterIndex: index,
         key: hurufKey(prev.surah, prev.ayah, prev.wordPos, index),
@@ -295,7 +315,7 @@ export default function AdminCorrectionsPage() {
     <section className="guide admin-corrections">
       <Header
         title="Corrections"
-        subtitle="15-line Indo-Pak Hafizi mushaf — open a para page and mark the huruf"
+        subtitle="15-line Indo-Pak Hafizi mushaf — open a para page and mark the word"
         menuCollapsed={menuCollapsed}
       />
       <AdminNav pendingCount={adminStats?.pending || 0} />
@@ -475,12 +495,20 @@ export default function AdminCorrectionsPage() {
       )}
 
       {!studentId ? null : !mushafPage ? (
-        <p className="live-muted">Select a para and page. Tap any Harf to record a tajweed or recitation issue.</p>
+        <p className="live-muted">Select a para and page. Tap any word to record a tajweed or recitation issue.</p>
       ) : loadingPage || !page ? (
         <p className="live-muted">Opening the page…</p>
       ) : (
         <div className="corr-layout">
-          <MushafPage page={page} issues={issueMap} activeKey={huruf?.key} onHuruf={openHuruf} background={background} />
+          <MushafPage
+            page={page}
+            issues={issueMap}
+            activeKey={huruf?.key}
+            onHuruf={openHuruf}
+            background={background}
+            wholeWord
+            hint="Tap a word on the page to mark a tajweed or recitation issue."
+          />
 
           <aside className="corr-side">
             <h3>
@@ -528,8 +556,8 @@ export default function AdminCorrectionsPage() {
                         openIssue(issue)
                       }}
                     >
-                      <span className="corr-letter" dir="rtl" lang="ar">
-                        {issue.letter_text}
+                      <span className={`corr-letter${issue.scope === 'word' ? ' corr-letter--word' : ''}`} dir="rtl" lang="ar">
+                        {issueTarget(issue)}
                       </span>
                       <span>
                         <b>

@@ -4,6 +4,7 @@ import { RECITATION_CATEGORIES, TAJWEED_CATEGORIES, findSubcategory } from '../.
 import {
   baseLetter,
   hintsForLetter,
+  hintsForWord,
   issueEntries,
   needsNote,
   suggestedNotes,
@@ -12,8 +13,8 @@ import {
 import { letterRanges } from '../../services/mushaf'
 
 const SCOPES = [
-  { id: 'harf', label: 'This Harf' },
   { id: 'word', label: 'This word' },
+  { id: 'harf', label: 'This Harf' },
   { id: 'next', label: 'Next Harf' },
   { id: 'ayah', label: 'This Ayah' },
   { id: 'session', label: 'This session' },
@@ -36,6 +37,7 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
   const [error, setError] = useState('')
   const subsRef = useRef(null)
   const lastWordRef = useRef('')
+  const pendingScopeRef = useRef('')
   const open = Boolean(huruf)
 
   useEffect(() => {
@@ -55,22 +57,39 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
     const wordKey = huruf ? `${huruf.surah}:${huruf.ayah}:${huruf.wordPos}:${existing?.id || ''}` : ''
     const sameWord = wordKey && wordKey === lastWordRef.current
     lastWordRef.current = wordKey
-    if (sameWord) return
+    const pendingScope = pendingScopeRef.current
+    pendingScopeRef.current = ''
+    if (sameWord) {
+      if (!existing) {
+        setScope((prev) => {
+          if (huruf.wholeWord) return prev === 'harf' || prev === 'next' ? 'word' : prev
+          return prev === 'word' ? 'harf' : prev
+        })
+      }
+      return
+    }
     const saved = issueEntries(existing)
     setEntries(saved.filter((entry) => entry.subcategory))
     setNote(existing?.note || '')
     setTab(existing?.assessment_type === 'recitation' ? 'recitation' : 'tajweed')
-    setScope(existing?.scope || (huruf?.letterIndex < 0 ? 'session' : 'harf'))
+    setScope(existing?.scope || pendingScope || (huruf?.letterIndex < 0 ? 'session' : huruf?.wholeWord ? 'word' : 'harf'))
     setCategoryId('')
     setError('')
   }, [huruf, existing])
 
   const categories = tab === 'recitation' ? RECITATION_CATEGORIES : TAJWEED_CATEGORIES
   const openCategory = categories.find((category) => category.id === categoryId)
-  const hints = useMemo(() => hintsForLetter(huruf?.letter).slice(0, 4), [huruf?.letter])
+  const isWord = scope === 'word'
+  const hints = useMemo(
+    () => (isWord && huruf?.ranges?.length ? hintsForWord(huruf.ranges.map((r) => r.letter)) : hintsForLetter(huruf?.letter)).slice(0, 4),
+    [isWord, huruf?.ranges, huruf?.letter],
+  )
   const notes = suggestedNotes(entries)
-  const parts = wordParts(huruf?.text, Math.max(0, huruf?.letterIndex || 0))
+  const parts = isWord ? { before: '', letter: huruf?.text || '', after: '' } : wordParts(huruf?.text, Math.max(0, huruf?.letterIndex || 0))
   const sessionOnly = !huruf?.letter || huruf?.letterIndex < 0
+  const canPick = !sessionOnly && onPickLetter && huruf?.ranges?.length > 0 && (!existing || Boolean(huruf.saved))
+  const savedAt = (index) => huruf?.saved?.some((item) => (item.scope || 'harf') === 'harf' && item.letter_index === index)
+  const savedWord = huruf?.saved?.some((item) => item.scope === 'word')
 
   if (!huruf) return null
 
@@ -120,8 +139,8 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
         <div className="issue-dialog-head">
           <div className="issue-dialog-title">
             <h3 id="issue-title">
-              {sessionOnly ? 'Mark this session' : 'Mark this Harf'}
-              {!sessionOnly && (
+              {sessionOnly ? 'Mark this session' : isWord ? 'Mark this word' : 'Mark this Harf'}
+              {!sessionOnly && !isWord && (
                 <span className="issue-hurf" dir="rtl" lang="ar">
                   {huruf.letter}
                 </span>
@@ -129,7 +148,7 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
             </h3>
             <p className="issue-ref">
               {huruf.surah && huruf.ayah ? `${surahName(huruf.surah)} ${huruf.surah}:${huruf.ayah}` : 'Session correction'}
-              {!sessionOnly && huruf.letter ? (
+              {!sessionOnly && !isWord && huruf.letter ? (
                 <>
                   {' · '}
                   <bdi dir="rtl" lang="ar">{baseLetter(huruf.letter)}</bdi>
@@ -150,20 +169,39 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
         </div>
 
         <div className="issue-dialog-body">
-          {!sessionOnly && !existing && onPickLetter && huruf.ranges?.length > 1 && (
-            <div className="issue-letters" dir="rtl" role="group" aria-label="Choose the Harf">
-              {huruf.ranges.map((range, index) => (
-                <button
-                  key={range.start}
-                  type="button"
-                  lang="ar"
-                  className={`issue-letter${index === huruf.letterIndex ? ' issue-letter--on' : ''}`}
-                  aria-pressed={index === huruf.letterIndex}
-                  onClick={() => onPickLetter(index)}
-                >
-                  {range.letter}
-                </button>
-              ))}
+          {canPick && (
+            <div className="issue-picker">
+              <button
+                type="button"
+                className={`issue-whole${isWord ? ' issue-letter--on' : ''}${savedWord ? ' issue-letter--saved' : ''}`}
+                aria-pressed={isWord}
+                onClick={() => {
+                  onPickLetter(null)
+                  setScope('word')
+                }}
+              >
+                Whole word
+              </button>
+              <div className="issue-letters" dir="rtl" role="group" aria-label="Or choose one Harf">
+                {huruf.ranges.map((range, index) => {
+                  const on = !isWord && index === huruf.letterIndex
+                  return (
+                    <button
+                      key={range.start}
+                      type="button"
+                      lang="ar"
+                      className={`issue-letter${on ? ' issue-letter--on' : ''}${savedAt(index) ? ' issue-letter--saved' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => {
+                        onPickLetter(index)
+                        setScope('harf')
+                      }}
+                    >
+                      {range.letter}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           )}
           <div className="issue-tabs" role="tablist" aria-label="Assessment type">
@@ -177,11 +215,63 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
 
           <div className="issue-scopes" role="group" aria-label="Applies to">
             {SCOPES.filter((item) => !sessionOnly || item.id === 'ayah' || item.id === 'session').map((item) => (
-              <button key={item.id} type="button" className={scope === item.id ? 'issue-scope issue-scope--on' : 'issue-scope'} onClick={() => setScope(item.id)}>
+              <button
+                key={item.id}
+                type="button"
+                className={scope === item.id ? 'issue-scope issue-scope--on' : 'issue-scope'}
+                aria-pressed={scope === item.id}
+                onClick={() => {
+                  if (canPick && item.id === 'word' && !huruf.wholeWord) onPickLetter(null)
+                  if (canPick && (item.id === 'harf' || item.id === 'next') && huruf.wholeWord) {
+                    pendingScopeRef.current = item.id
+                    onPickLetter(0)
+                  }
+                  setScope(item.id)
+                }}
+              >
                 {item.label}
               </button>
             ))}
           </div>
+
+          <span className="sp-label">{tab === 'tajweed' ? 'Tajweed category' : 'Recitation category'}</span>
+          <div className="issue-types">
+            {categories.map((category) => {
+              const count = entries.filter((entry) => entry.category === category.id).length
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  className={`issue-type${categoryId === category.id ? ' issue-type--on' : ''}`}
+                  aria-pressed={categoryId === category.id}
+                  onClick={() => setCategoryId(categoryId === category.id ? '' : category.id)}
+                >
+                  <span>{category.label}</span>
+                  <small dir="rtl" lang="ar">{category.urdu}</small>
+                  {count > 0 && <b className="issue-type-count">{count}</b>}
+                </button>
+              )
+            })}
+          </div>
+
+          {openCategory && (
+            <div className="issue-subs" ref={subsRef} role="group" aria-label={openCategory.label}>
+              {openCategory.subcategories.map((sub) => {
+                const on = entries.some((entry) => entry.subcategory === sub.id)
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    className={`issue-sub${on ? ' issue-sub--on' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => (on ? removeEntry(sub.id) : addEntry(openCategory.id, sub.id))}
+                  >
+                    {sub.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           {tab === 'tajweed' && !sessionOnly && (categoryId === 'makharij' || categoryId === 'sifaat' || !categoryId) && (
             <div className="issue-hints">
@@ -202,41 +292,6 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
                   </button>
                 ))}
               </div>
-            </div>
-          )}
-
-          <span className="sp-label">{tab === 'tajweed' ? 'Tajweed category' : 'Recitation category'}</span>
-          <div className="issue-types">
-            {categories.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                className={`issue-type${categoryId === category.id ? ' issue-type--on' : ''}`}
-                aria-pressed={categoryId === category.id}
-                onClick={() => setCategoryId(category.id)}
-              >
-                <span>{category.label}</span>
-                <small dir="rtl" lang="ar">{category.urdu}</small>
-              </button>
-            ))}
-          </div>
-
-          {openCategory && (
-            <div className="issue-subs" ref={subsRef}>
-              {openCategory.subcategories.map((sub) => {
-                const on = entries.some((entry) => entry.subcategory === sub.id)
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    className={`issue-sub${on ? ' issue-sub--on' : ''}`}
-                    aria-pressed={on}
-                    onClick={() => (on ? removeEntry(sub.id) : addEntry(openCategory.id, sub.id))}
-                  >
-                    {sub.label}
-                  </button>
-                )
-              })}
             </div>
           )}
 
@@ -265,7 +320,7 @@ export default function IssueDialog({ huruf, onClose, onSave, onDelete, onPickLe
             Note for the student
             {needsNote(entries) ? ' (required)' : ''}
             <textarea
-              rows={3}
+              rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="e.g. Hold the madd for 4 counts"

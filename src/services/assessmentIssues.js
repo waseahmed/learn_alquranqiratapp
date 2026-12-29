@@ -58,6 +58,19 @@ export function hintsForLetter(letter) {
   return [...matched, ...rest]
 }
 
+/** Pronunciation hints for the letters of a whole word, falling back to the common ones. */
+export function hintsForWord(letters) {
+  const bases = new Set((letters || []).map(baseLetter))
+  const matched = PRONUNCIATION_HINTS.filter((hint) => hint.letters.some((letter) => bases.has(letter)))
+  const rest = PRONUNCIATION_HINTS.filter((hint) => !matched.includes(hint))
+  return [...matched, ...rest]
+}
+
+/** What a correction card shows: the whole word for word corrections, otherwise the Harf. */
+export function issueTarget(issue) {
+  return issue?.scope === 'word' && issue.word_text ? issue.word_text : issue?.letter_text || ''
+}
+
 export function suggestedNotes(entries) {
   const notes = []
   for (const entry of entries || []) {
